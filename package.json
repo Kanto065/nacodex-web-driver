@@ -1,0 +1,11 @@
+{
+  "name": "nacodex-web-driver",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Unofficial browser driver for NACODEX NJ and M series mice (WebHID)",
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes serve .",
+    "test": "node protocol.test.mjs"
+  }
+}

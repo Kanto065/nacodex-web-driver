@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NJ Web Driver: configure NACODEX mice in the browser</title>
+<meta name="description" content="Unofficial browser driver for NACODEX NJ and M series mice. Set DPI stages, buttons, polling rate, sleep, lighting and macros over WebHID.">
+<meta name="theme-color" content="#101113">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101113'/%3E%3Cpath d='M16 6c-5 0-8 3.5-8 9v3c0 5 3.5 8 8 8s8-3 8-8v-3c0-5.5-3-9-8-9z' fill='none' stroke='%23ff5a1f' stroke-width='2.4'/%3E%3Cpath d='M16 7v8' stroke='%23ff5a1f' stroke-width='2.4'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #101113; --panel: #17181b; --panel-2: #1e2024; --line: rgba(255,255,255,.08); --line-2: rgba(255,255,255,.16);
+  --ink: #ededee; --muted: #a3a5ab; --accent: #ff5a1f; --on-accent: #1c0a03; --ok: #52c98e; --warn: #f0b443; --err: #ff7369;
+  --r-s: 8px; --r-m: 12px; --r-l: 16px;
+  --ease: cubic-bezier(.2,.7,.2,1);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; min-height: 100dvh; display: flex; flex-direction: column; }
+h1, h2, h3 { margin: 0; font-weight: 650; letter-spacing: -.01em; line-height: 1.2; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.skip-link { position: absolute; left: 16px; top: -48px; background: var(--accent); color: var(--on-accent); padding: 8px 12px; border-radius: var(--r-s); z-index: 10; }
+.skip-link:focus { top: 8px; }
+
+/* header */
+.bar { height: 60px; display: flex; align-items: center; gap: 16px; padding: 0 24px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: rgba(16,17,19,.92); backdrop-filter: blur(8px); z-index: 5; }
+.mark { display: flex; align-items: center; gap: 10px; font-weight: 650; }
+.mark svg { width: 26px; height: 26px; }
+.bar .grow { flex: 1; }
+.save { font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.save::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.save[data-state=busy]::before { background: var(--warn); }
+.save[data-state=error] { color: var(--err); }
+.save[data-state=error]::before { background: var(--err); }
+
+/* controls: one button family */
+button, select, input { font: inherit; color: inherit; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: var(--r-s); border: 1px solid var(--line-2); background: var(--panel-2); cursor: pointer; font-size: 15px; font-weight: 550; transition: transform .14s var(--ease), background .14s, border-color .14s; }
+.btn:hover { transform: translateY(-1px); border-color: rgba(255,255,255,.28); }
+.btn:active { transform: translateY(0) scale(.98); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.primary:hover { background: #ff6d38; }
+.btn.quiet { background: transparent; }
+.btn.danger { color: var(--err); background: transparent; }
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+select, input[type=number], input[type=text] { min-height: 44px; background: var(--bg); border: 1px solid var(--line-2); border-radius: var(--r-s); padding: 0 12px; font-size: 15px; }
+select { min-width: 220px; cursor: pointer; }
+select:hover, input[type=number]:hover, input[type=text]:hover { border-color: rgba(255,255,255,.28); }
+input[type=number] { width: 110px; }
+input[type=range] { accent-color: var(--accent); flex: 1; min-width: 120px; height: 44px; cursor: pointer; }
+.seg { display: inline-flex; padding: 3px; gap: 3px; background: var(--bg); border: 1px solid var(--line-2); border-radius: var(--r-s); flex-wrap: wrap; }
+.seg button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; font-size: 15px; transition: background .14s, color .14s; }
+.seg button:hover { color: var(--ink); background: var(--panel-2); }
+.seg button[aria-pressed=true] { background: var(--ink); color: var(--bg); font-weight: 600; }
+.switch { appearance: none; width: 44px; height: 26px; border-radius: 13px; background: var(--line-2); position: relative; cursor: pointer; transition: background .16s; margin: 9px 0; flex: none; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); transition: transform .16s var(--ease); }
+.switch:checked { background: var(--accent); }
+.switch:checked::after { transform: translateX(18px); background: var(--on-accent); }
+
+/* connect screen */
+.connect { flex: 1; display: grid; place-items: center; padding: 48px 24px; }
+.connect .inner { max-width: 760px; width: 100%; }
+.label { font-size: 13px; font-weight: 500; color: var(--muted); }
+.connect h1 { font-size: clamp(32px, 4.4vw, 52px); margin: 12px 0 16px; max-width: 16ch; }
+.connect .lead { font-size: 18px; color: var(--muted); max-width: 56ch; }
+.connect .actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 32px 0 12px; }
+.steps { list-style: none; margin: 48px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; counter-reset: s; }
+.steps li { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m); padding: 16px; counter-increment: s; }
+.steps li::before { content: counter(s); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--panel-2); font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+.models { margin-top: 32px; }
+.models ul { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.models li { font-size: 14px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); }
+.nohid { margin-top: 16px; padding: 12px 16px; border-radius: var(--r-m); background: rgba(255,115,105,.1); color: var(--ink); border: 1px solid rgba(255,115,105,.35); }
+
+/* studio */
+.studio { flex: 1; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; padding: 24px; max-width: 1280px; width: 100%; margin: 0 auto; align-items: start; }
+.device { position: sticky; top: 84px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.device h1 { font-size: 26px; }
+.device .sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
+.schematic { display: grid; place-items: center; padding: 8px 0; }
+.schematic svg { width: 150px; height: auto; overflow: visible; }
+.schematic .body { fill: #222428; stroke: var(--line-2); stroke-width: 1.5; }
+.schematic .hit { fill: #2a2c31; stroke: rgba(255,255,255,.18); stroke-width: 1.2; cursor: pointer; transition: fill .14s, stroke .14s; }
+.schematic .hit:hover, .schematic .hit.sel { fill: rgba(255,90,31,.28); stroke: var(--accent); }
+.schematic .hit:focus-visible { outline: none; stroke: var(--accent); stroke-width: 2.5; }
+.readout { display: flex; align-items: baseline; gap: 8px; }
+.readout b { font-size: 34px; font-weight: 650; letter-spacing: -.02em; }
+.readout .dot { width: 10px; height: 10px; border-radius: 50%; align-self: center; }
+.facts { display: grid; gap: 10px; font-size: 14px; }
+.facts div { display: flex; justify-content: space-between; gap: 12px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; text-align: right; }
+.facts .stack { flex-direction: column; gap: 2px; }
+.facts .stack dd { text-align: left; color: var(--muted); }
+.batt { height: 6px; width: 96px; margin-left: auto; border-radius: 3px; background: var(--line-2); overflow: hidden; margin-top: 6px; }
+.batt i { display: block; height: 100%; background: var(--ok); }
+.notice { font-size: 14px; padding: 10px 12px; border-radius: var(--r-s); background: rgba(240,180,67,.12); border: 1px solid rgba(240,180,67,.35); }
+
+.work { min-width: 0; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 24px; overflow-x: auto; scrollbar-width: none; }
+.tabs button { min-height: 48px; padding: 0 16px; background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 15px; font-weight: 550; position: relative; white-space: nowrap; }
+.tabs button:hover { color: var(--ink); }
+.tabs button::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; background: var(--accent); transform: scaleX(0); transition: transform .18s var(--ease); }
+.tabs button[aria-selected=true] { color: var(--ink); }
+.tabs button[aria-selected=true]::after { transform: scaleX(1); }
+.panel { display: flex; flex-direction: column; gap: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); padding: 24px; }
+.card > h2 { font-size: 18px; }
+.card > h2 + p { color: var(--muted); margin-top: 4px; max-width: 62ch; }
+.rows { margin-top: 16px; }
+.row { display: flex; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.row:first-child { border-top: 0; }
+.row > .name { flex: 0 0 180px; }
+.row > .name small { display: block; color: var(--muted); font-size: 13px; }
+.row > .ctl { flex: 1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
+.row.sel { background: linear-gradient(90deg, rgba(255,90,31,.08), transparent 60%); }
+
+.stage { display: grid; grid-template-columns: 150px minmax(0,1fr) 110px; align-items: center; gap: 16px; padding: 8px 12px; margin: 0 -12px; border-radius: var(--r-s); transition: background .14s; }
+.stage.active { background: var(--panel-2); }
+.stage .pick { display: flex; align-items: center; gap: 10px; min-height: 44px; background: none; border: 0; cursor: pointer; padding: 0; text-align: left; }
+.stage .pick i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.stage .pick span { font-weight: 550; }
+.stage .pick em { font-style: normal; font-size: 13px; color: var(--muted); }
+.stage.off { opacity: .38; }
+
+.macro-grid { display: grid; grid-template-columns: 220px minmax(0,1fr); gap: 24px; margin-top: 16px; }
+.mlist { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; }
+.mlist button { width: 100%; min-height: 44px; text-align: left; padding: 0 12px; background: transparent; border: 1px solid transparent; border-radius: var(--r-s); cursor: pointer; color: var(--muted); }
+.mlist button:hover { color: var(--ink); background: var(--panel-2); }
+.mlist button[aria-current=true] { color: var(--ink); background: var(--panel-2); border-color: var(--line-2); }
+.steps-table { max-height: 300px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-s); margin: 12px 0; }
+.steps-table table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.steps-table th, .steps-table td { padding: 6px 12px; border-bottom: 1px solid var(--line); text-align: left; }
+.steps-table th { color: var(--muted); font-weight: 500; font-size: 13px; position: sticky; top: 0; background: var(--panel); }
+.steps-table input { width: 96px; min-height: 36px; }
+.steps-table .x { min-height: 36px; padding: 0 10px; }
+.meter { height: 6px; border-radius: 3px; background: var(--line-2); overflow: hidden; width: 160px; }
+.meter i { display: block; height: 100%; background: var(--ok); }
+.meter.full i { background: var(--err); }
+.rec { color: var(--err); border-color: rgba(255,115,105,.5); }
+.rec::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--err); animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+.empty { color: var(--muted); padding: 24px 0; }
+
+dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line-2); border-radius: var(--r-l); padding: 24px; max-width: 420px; }
+dialog::backdrop { background: rgba(0,0,0,.55); }
+dialog h2 { font-size: 18px; margin-bottom: 8px; }
+dialog p { color: var(--muted); }
+dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 12px); opacity: 0; background: var(--panel-2); border: 1px solid var(--line-2); padding: 10px 16px; border-radius: var(--r-s); transition: opacity .18s, transform .18s var(--ease); pointer-events: none; z-index: 20; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+footer { padding: 16px 24px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
+
+@media (max-width: 960px) {
+  .studio { grid-template-columns: 1fr; padding: 16px; }
+  .device { position: static; display: grid; grid-template-columns: 1fr 140px; }
+  .device .schematic { grid-row: span 3; grid-column: 2; }
+  .steps { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .bar { padding: 0 16px; }
+  .device { grid-template-columns: 1fr; }
+  .device .schematic { grid-column: auto; grid-row: auto; }
+  .row > .name { flex-basis: 100%; }
+  select { min-width: 0; width: 100%; }
+  .stage { grid-template-columns: 1fr 96px; }
+  .stage input[type=range] { grid-column: 1 / -1; grid-row: 2; }
+  .macro-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="bar">
+  <div class="mark">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1e2024"/><path d="M16 6c-5 0-8 3.5-8 9v3c0 5 3.5 8 8 8s8-3 8-8v-3c0-5.5-3-9-8-9z" fill="none" stroke="#ff5a1f" stroke-width="2.4"/><path d="M16 7v8" stroke="#ff5a1f" stroke-width="2.4"/></svg>
+    NJ Web Driver
+  </div>
+  <div class="grow"></div>
+  <div class="save" id="save" role="status" aria-live="polite" hidden>Saved to mouse</div>
+  <button class="btn quiet" id="btnDisconnect" hidden>Disconnect</button>
+</header>
+
+<main id="main" class="connect" data-view="connect">
+  <div class="inner">
+    <p class="label">Unofficial driver for NACODEX mice</p>
+    <h1>Set up your NACODEX mouse in the browser</h1>
+    <p class="lead">DPI stages, buttons, polling rate, sleep, lighting and macros. Every change is written to the mouse, so it works the same on any computer.</p>
+    <div class="actions">
+      <button class="btn primary" id="btnConnect">Connect mouse</button>
+      <span class="muted" style="font-size:14px">Chrome, Edge or Opera on a desktop</span>
+    </div>
+    <p class="nohid" id="noHid" hidden>This browser can't talk to USB devices. Open the page in Chrome, Edge or Opera on Windows, macOS, Linux or ChromeOS.</p>
+    <ol class="steps">
+      <li>Plug in the USB cable or the 2.4G receiver. Quit the NACODEX app if it's running.</li>
+      <li>Click <b>Connect mouse</b>.</li>
+      <li>Pick your mouse in the list the browser shows. The app finds the model and loads its settings.</li>
+    </ol>
+    <div class="models">
+      <h2 class="label">Works with</h2>
+      <ul id="modelList"></ul>
+    </div>
+  </div>
+</main>
+
+<main id="studio" class="studio" data-view="studio" hidden>
+  <aside class="device" aria-label="Connected mouse">
+    <div>
+      <h1 id="dName">NJ08 MC</h1>
+      <p class="sub" id="dSub">2.4G receiver · firmware 2.0.8</p>
+    </div>
+    <div class="schematic" id="schematic"></div>
+    <div>
+      <p class="label">Current DPI</p>
+      <div class="readout"><span class="dot" id="rDot"></span><b class="num" id="rDpi">800</b><span class="muted" id="rStage">stage 2 of 6</span></div>
+    </div>
+    <p class="notice" id="asleep" hidden>The mouse is asleep. Move it or click to wake it, then changes will save.</p>
+    <dl class="facts">
+      <div id="battRow" hidden><dt>Battery</dt><dd><span class="num" id="batt">–</span><div class="batt"><i id="battBar"></i></div></dd></div>
+      <div><dt>Polling rate</dt><dd class="num" id="fRate">1000 Hz</dd></div>
+      <div class="stack"><dt>Model ID</dt><dd class="mono" id="fId">–</dd></div>
+    </dl>
+  </aside>
+
+  <div class="work">
+    <div class="tabs" role="tablist" aria-label="Settings">
+      <button role="tab" id="t-dpi" aria-controls="p-dpi" aria-selected="true">DPI</button>
+      <button role="tab" id="t-buttons" aria-controls="p-buttons" aria-selected="false" tabindex="-1">Buttons</button>
+      <button role="tab" id="t-settings" aria-controls="p-settings" aria-selected="false" tabindex="-1">Settings</button>
+      <button role="tab" id="t-macros" aria-controls="p-macros" aria-selected="false" tabindex="-1">Macros</button>
+    </div>
+
+    <section class="panel" role="tabpanel" id="p-dpi" aria-labelledby="t-dpi">
+      <div class="card">
+        <h2>DPI stages</h2>
+        <p>The DPI button on the mouse steps through these. Click a stage to switch to it now.</p>
+        <div class="rows">
+          <div class="row"><span class="name" id="lblCount">Stages</span><div class="ctl"><div class="seg" id="dpiCount" role="group" aria-labelledby="lblCount"></div><span class="muted" id="dpiRange" style="font-size:14px"></span></div></div>
+        </div>
+        <div id="stages" style="margin-top:8px"></div>
+      </div>
+    </section>
+
+    <section class="panel" role="tabpanel" id="p-buttons" aria-labelledby="t-buttons" hidden>
+      <div class="card">
+        <h2>Buttons</h2>
+        <p>Choose what each button does. Click a button on the drawing to jump to it.</p>
+        <div class="rows" id="buttons"></div>
+        <div style="margin-top:16px"><button class="btn quiet" id="btnResetKeys">Reset all buttons</button></div>
+      </div>
+    </section>
+
+    <section class="panel" role="tabpanel" id="p-settings" aria-labelledby="t-settings" hidden>
+      <div class="card">
+        <h2>Tracking</h2>
+        <div class="rows">
+          <div class="row"><span class="name" id="lblRate">Polling rate<small>Reports per second</small></span><div class="ctl"><div class="seg" id="rate" role="group" aria-labelledby="lblRate"></div></div></div>
+          <div class="row"><label class="name" for="angle">Angle snapping<small>Straightens slightly wobbly lines</small></label><div class="ctl"><input type="checkbox" role="switch" class="switch" id="angle"></div></div>
+          <div class="row"><span class="name" id="lblScroll">Scroll direction</span><div class="ctl"><div class="seg" id="scroll" role="group" aria-labelledby="lblScroll"></div></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Power</h2>
+        <p>Sleep applies on the 2.4G receiver and Bluetooth.</p>
+        <div class="rows">
+          <div class="row"><label class="name" for="never">Never sleep</label><div class="ctl"><input type="checkbox" role="switch" class="switch" id="never"></div></div>
+          <div class="row" id="sleepRow"><label class="name" for="sleep">Sleep after</label><div class="ctl"><input type="range" id="sleep" min="1" max="100"><span class="num" id="sleepVal" style="width:64px"></span></div></div>
+          <div class="row"><span class="name" id="lblWake">Wake up with</span><div class="ctl"><div class="seg" id="wake" role="group" aria-labelledby="lblWake"></div></div></div>
+        </div>
+      </div>
+      <div class="card" id="lightCard">
+        <h2>Lighting</h2>
+        <div class="rows">
+          <div class="row"><label class="name" for="light">Effect</label><div class="ctl"><select id="light"></select></div></div>
+          <div class="row"><span class="name" id="lblMove">While moving</span><div class="ctl"><div class="seg" id="moveLight" role="group" aria-labelledby="lblMove"></div></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Factory settings</h2>
+        <p>Puts DPI, buttons, polling rate, sleep and lighting back to how the mouse shipped. Macros stay.</p>
+        <div style="margin-top:16px"><button class="btn danger" id="btnFactory">Restore factory settings</button></div>
+      </div>
+    </section>
+
+    <section class="panel" role="tabpanel" id="p-macros" aria-labelledby="t-macros" hidden>
+      <div class="card">
+        <h2>Macros</h2>
+        <p>Record a key sequence, save it to the mouse, then give it to a button on the Buttons tab.</p>
+        <div class="macro-grid">
+          <div>
+            <ul class="mlist" id="mlist"></ul>
+            <button class="btn" id="btnNewMacro" style="width:100%">New macro</button>
+          </div>
+          <div id="medit"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>Unofficial. Not affiliated with NACODEX. Settings are written to the mouse over WebHID; nothing leaves your computer.</footer>
+
+<dialog id="ask">
+  <h2 id="askTitle"></h2>
+  <p id="askBody"></p>
+  <div class="actions"><button class="btn quiet" value="no" id="askNo">Cancel</button><button class="btn primary" value="yes" id="askYes">Continue</button></div>
+</dialog>
+<div class="toast" id="toast" role="alert"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
