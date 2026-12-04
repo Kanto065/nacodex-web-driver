@@ -1,4 +1,4 @@
-# NJ Web Driver
+# NACODEX Mouse Web Driver
 
 A browser-based configuration app for **NACODEX NJ and M series mice** (NJ07, NJ08, NJ09, NJ11, M9, M10, M11 and
 their MC, PRO, V2, SE and Ultra versions). It does what the official Windows "NACODEX" driver does, in Chrome,
@@ -173,6 +173,8 @@ afterwards.
 
 ```
 index.html          markup and styles
+assets/motion/      hover, press, tab and entrance motion (from taste-skill, MIT)
+assets/icons/       browser logos (gilbarbara/logos, CC0; credits in icons-credits.json)
 app.js              UI: connection, tabs, DPI, buttons, settings, macro recorder
 protocol.js         HID packets: encode/decode, the Mouse class (send queue, replies, pushed reports)
 models.js           model table: model IDs, USB IDs, buttons, DPI range, lighting, factory settings
@@ -192,6 +194,11 @@ LZMA-decompressing the installer's data chunk, without running it. Three builds 
 installed NJ08 MC driver), 2.0.1 with the NJ09 / Ultra / NJ11 tables, and 2.0.8 (the newest, used as the
 reference). The protocol module, model table and key tables were then rewritten from scratch for this app.
 Details in [PROTOCOL.md](PROTOCOL.md).
+
+## Credits
+
+- Motion layer: [taste-skill](https://github.com/Leonxlnx/taste-skill) (MIT).
+- Browser logos: [gilbarbara/logos](https://github.com/gilbarbara/logos) (CC0). Product names and logos are trademarks of their owners.
 
 ## Safety notes
 

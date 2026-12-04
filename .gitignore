@@ -1,3 +1,6 @@
 node_modules/
 .DS_Store
 .taste-skill/
+.agents/
+.claude/
+skills-lock.json

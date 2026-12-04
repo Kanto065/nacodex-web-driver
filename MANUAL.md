@@ -1,6 +1,6 @@
 # User manual
 
-NJ Web Driver sets up a NACODEX mouse from a web page: how fast the pointer moves (DPI), what each button does,
+NACODEX Mouse Web Driver sets up a NACODEX mouse from a web page: how fast the pointer moves (DPI), what each button does,
 how often the mouse reports (polling rate), when it sleeps, its lighting, and macros. Every change is stored in
 the mouse, so it keeps working on any computer, with or without this page.
 

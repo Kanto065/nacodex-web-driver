@@ -1,5 +1,8 @@
 import { Mouse, DEFAULT_KEYS, macroKey, macroBytes, MACRO_BYTES } from './protocol.js';
 import { FILTERS, MODEL_NAMES, identify } from './models.js';
+import { init as motion } from './assets/motion/motion.js';
+
+motion();
 
 const $ = s => document.querySelector(s);
 const h = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.flat()); return e; };
@@ -175,7 +178,9 @@ function seg(el, options, value, onPick) {
 function renderAll() { renderSchematic(); renderDpi(); renderButtons(); renderSettings(); renderMacros(); renderFacts(); }
 function renderFacts() {
   const i = cfg.dpi_index;
-  $('#rDpi').textContent = fmt(cfg.dpi[i]); $('#rDot').style.background = STAGE_COLORS[i];
+  const r = $('#rDpi'), v = fmt(cfg.dpi[i]);
+  if (r.textContent !== v) { r.textContent = v; r.classList.remove('roll'); void r.offsetWidth; r.classList.add('roll'); }
+  $('#rDot').style.background = STAGE_COLORS[i];
   $('#rStage').textContent = `stage ${i + 1} of ${cfg.dpi_count}`;
   $('#fRate').textContent = `${RATES[cfg.report_rate] ?? '?'} Hz`;
 }
@@ -329,10 +334,10 @@ function renderMacros() {
       h('div', { className: 'row' }, h('label', { className: 'name', htmlFor: 'mtype', textContent: 'When pressed' }),
         h('div', { className: 'ctl' }, typeSel, m.type === 0 ? [rep, h('span', { className: 'muted', textContent: 'times' })] : []))),
     h('div', { className: 'ctl', style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:16px' },
-      h('button', { type: 'button', id: 'btnRec', className: 'btn' + (recording ? ' rec' : ''), textContent: recording ? 'Stop recording' : 'Record keys',
+      h('button', { type: 'button', id: 'btnRec', className: 'btn btn--secondary' + (recording ? ' rec' : ''), textContent: recording ? 'Stop recording' : 'Record keys',
         onclick: () => (recording ? stopRec() : startRec()) }),
       addMouse,
-      h('button', { type: 'button', className: 'btn quiet', textContent: 'Clear steps', disabled: !m.steps.length, onclick: () => { m.steps = []; changed(true); } })),
+      h('button', { type: 'button', className: 'btn btn--secondary quiet', textContent: 'Clear steps', disabled: !m.steps.length, onclick: () => { m.steps = []; changed(true); } })),
     recording ? h('p', { className: 'muted', style: 'margin-top:8px', textContent: 'Type now. The gaps between keys are recorded as delays.' }) : [],
     m.steps.length
       ? h('div', { className: 'steps-table' }, h('table', {},
@@ -343,8 +348,8 @@ function renderMacros() {
             h('td', {}, h('button', { type: 'button', className: 'btn quiet x', textContent: 'Remove', ariaLabel: `Remove step ${i + 1}`, onclick: () => { m.steps.splice(i, 1); changed(true); } })))))))
       : h('p', { className: 'empty', textContent: 'No steps yet.' }),
     h('div', { style: 'display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px' },
-      h('button', { type: 'button', className: 'btn primary', textContent: 'Save macros to mouse', disabled: full, onclick: writeMacros }),
-      h('button', { type: 'button', className: 'btn danger', textContent: 'Delete macro', onclick: deleteMacro }),
+      h('button', { type: 'button', className: 'btn btn--primary', textContent: 'Save macros to mouse', disabled: full, onclick: writeMacros }),
+      h('button', { type: 'button', className: 'btn btn--secondary danger', textContent: 'Delete macro', onclick: deleteMacro }),
       h('div', { className: 'meter' + (full ? ' full' : ''), title: 'Macro memory' }, h('i', { style: `width:${Math.min(100, used / MACRO_BYTES * 100)}%` })),
       h('span', { className: full ? '' : 'muted', style: 'font-size:14px' + (full ? ';color:var(--err)' : ''), textContent: `${fmt(used)} of ${fmt(MACRO_BYTES)} bytes` })),
   );
