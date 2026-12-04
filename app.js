@@ -114,11 +114,10 @@ async function open(dev) {
     $('#fId').textContent = id || `USB ${dev.vendorId.toString(16)}:${dev.productId.toString(16)}`;
     view('studio'); renderAll();
     if (!model.known) toast('Unknown model: using safe limits. Please report its model ID.');
-    if (!mouse.wired) {
-      $('#asleep').hidden = await mouse.awake();
-      const b = await mouse.battery();
-      if (b && b.level > 0) showBattery(b.level, b.charging);
-    }
+    if (!mouse.wired) $('#asleep').hidden = await mouse.awake();
+    // asked on the cable too, as the official driver does: that's when it's charging
+    const b = await mouse.battery();
+    if (b && b.level > 0) showBattery(b.level, b.charging);
   } catch (e) {
     console.error(e); toast(`Couldn't open the mouse. Close the NACODEX app and try again. (${e.message})`);
   } finally { btn.disabled = !('hid' in navigator); btn.textContent = 'Connect mouse'; }

@@ -76,7 +76,7 @@ clicking stage 1 switches the mouse to it.
 ## 7. 2.4G receiver
 
 1. Connect through the receiver.
-2. Check the battery shows and matches the official app.
+2. Check the battery shows (it also shows over the cable) and matches the official app.
 3. Let the mouse sleep (set sleep to 1 min), wait, check the *asleep* notice appears; move the mouse, check it
    goes away.
 4. Repeat steps 3 and 4 above over the receiver.

@@ -70,7 +70,7 @@ Next time, the app reconnects on its own as soon as the page opens.
 
 ### Device panel
 - Model, connection (USB cable or 2.4G receiver), firmware version, model ID.
-- Battery level and charging state on the receiver; the bar turns red at 15 %.
+- Battery level and charging state, over the cable and the receiver; the bar turns red at 15 %.
 - A notice when the receiver is connected but the mouse is asleep, which explains a change that didn't save.
 
 ---
@@ -106,8 +106,8 @@ From the official driver 2.0.8. **Lighting** means the official app shows lighti
 product ID (`0x2157 0x2158 0x2167 0x2168 0x2177 0x2178 0x2255 0x2216`), so they still show up and are named by
 their model ID.
 
-**Tested on hardware:** NJ08 MC over the USB cable (model ID, firmware 3.1.6, DPI stages and polling rate read
-back; nothing written yet). Every other model is supported from the official driver's code and data and still waits for a real
+**Tested on hardware:** NJ08 MC over the USB cable (model ID, firmware 3.1.6, DPI stages, polling rate and battery
+read back; nothing written yet). Every other model is supported from the official driver's code and data and still waits for a real
 mouse. Reports are welcome; see [TESTING.md](TESTING.md).
 
 ## Connection support
@@ -119,7 +119,7 @@ mouse. Reports are welcome; see [TESTING.md](TESTING.md).
 | Buttons and macros | ✅ | ✅ (the mouse must be awake) |
 | Sleep timer, wake-up | ✅ (applies on wireless) | ✅ |
 | Lighting | ✅ | ✅ |
-| Battery level | – | ✅ |
+| Battery level | ✅ | ✅ |
 | Mouse asleep notice | – | ✅ |
 
 Bluetooth isn't supported: the official driver only configures over the cable and the receiver.
