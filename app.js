@@ -122,10 +122,18 @@ async function open(dev) {
     console.error(e); toast(`Couldn't open the mouse. Close the NACODEX app and try again. (${e.message})`);
   } finally { btn.disabled = !('hid' in navigator); btn.textContent = 'Connect mouse'; }
 }
-function close() { mouse = null; stopRec(); view('connect'); $('#battRow').hidden = true; }
+function close() { mouse = null; stopRec(); view('connect'); $('#battRow').hidden = $('#battSmall').hidden = true; }
 function showBattery(level, charging) {
-  $('#battRow').hidden = false; $('#batt').textContent = `${level}%${charging ? ', charging' : ''}`;
-  $('#battBar').style.width = level + '%'; $('#battBar').style.background = level <= 15 ? 'var(--err)' : 'var(--ok)';
+  level = Math.min(100, Math.max(0, level));
+  const label = `Battery ${level}%${charging ? ', charging' : ''}`;
+  for (const el of [$('#battBig'), $('#battSmall')]) {
+    const lv = () => h('span', { className: 'lv num', textContent: level });
+    el.replaceChildren(lv(), h('i', {}, lv()));
+    el.style.setProperty('--w', level + '%');
+    el.classList.toggle('full', level >= 98); el.classList.toggle('low', level <= 20 && level > 10); el.classList.toggle('crit', level <= 10);
+    el.ariaLabel = label; el.title = label; el.hidden = false;
+  }
+  $('#battRow').hidden = false; $('#battNote').textContent = charging ? 'Charging' : '';
 }
 function onPush(d) {
   if (d[0] === 250 && d[8] !== 208 && cfg) { // the DPI button (or polling) changed on the mouse itself

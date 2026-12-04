@@ -98,8 +98,20 @@ input[type=range] { accent-color: var(--accent); flex: 1; min-width: 120px; heig
 .facts dd { margin: 0; text-align: right; }
 .facts .stack { flex-direction: column; gap: 2px; }
 .facts .stack dd { text-align: left; color: var(--muted); }
-.batt { height: 6px; width: 96px; margin-left: auto; border-radius: 3px; background: var(--line-2); overflow: hidden; margin-top: 6px; }
-.batt i { display: block; height: 100%; background: var(--ok); }
+/* battery: the fill follows the level; the dark copy of the number is clipped to the fill, so it reads on both */
+.battery { --w: 100%; --c: #8cf34f; position: relative; display: inline-block; width: 76px; height: 36px; margin-right: 6px; border-radius: 11px; background: #2a2c31; font: 400 23px/1 Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif; letter-spacing: .01em; flex: none; }
+.battery::after { content: ""; position: absolute; right: -6px; top: 50%; width: 4px; height: 13px; transform: translateY(-50%); border-radius: 0 6px 6px 0; background: #2a2c31; }
+.battery.full::after { background: var(--c); }
+.battery .lv { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink); }
+.battery i { position: absolute; inset: 0; font-style: normal; border-radius: inherit; background: var(--c); clip-path: inset(0 calc(100% - var(--w)) 0 0 round 11px); transition: clip-path .3s var(--ease); }
+.battery i .lv { color: #131414; }
+.battery.low { --c: var(--warn); }
+.battery.crit { --c: #ff5a4f; }
+.battery.sm { width: 46px; height: 22px; border-radius: 7px; font-size: 14px; margin-right: 4px; }
+.battery.sm::after { right: -4px; width: 3px; height: 8px; }
+.battery.sm i { clip-path: inset(0 calc(100% - var(--w)) 0 0 round 7px); }
+.batt-wrap { display: flex; align-items: center; gap: 12px; }
+.batt-wrap small { color: var(--muted); font-size: 13px; }
 .notice { font-size: 14px; padding: 10px 12px; border-radius: var(--r-s); background: rgba(240,180,67,.12); border: 1px solid rgba(240,180,67,.35); }
 
 .work { min-width: 0; }
@@ -184,6 +196,7 @@ footer { padding: 16px 24px; color: var(--muted); font-size: 13px; border-top: 1
     NJ Web Driver
   </div>
   <div class="grow"></div>
+  <span class="battery sm" id="battSmall" role="img" hidden></span>
   <div class="save" id="save" role="status" aria-live="polite" hidden>Saved to mouse</div>
   <button class="btn quiet" id="btnDisconnect" hidden>Disconnect</button>
 </header>
@@ -223,7 +236,7 @@ footer { padding: 16px 24px; color: var(--muted); font-size: 13px; border-top: 1
     </div>
     <p class="notice" id="asleep" hidden>The mouse is asleep. Move it or click to wake it, then changes will save.</p>
     <dl class="facts">
-      <div id="battRow" hidden><dt>Battery</dt><dd><span class="num" id="batt">–</span><div class="batt"><i id="battBar"></i></div></dd></div>
+      <div id="battRow" hidden><dt>Battery</dt><dd class="batt-wrap"><small id="battNote"></small><span class="battery" id="battBig" role="img"></span></dd></div>
       <div><dt>Polling rate</dt><dd class="num" id="fRate">1000 Hz</dd></div>
       <div class="stack"><dt>Model ID</dt><dd class="mono" id="fId">–</dd></div>
     </dl>
