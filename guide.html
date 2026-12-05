@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to change the light effect, DPI and buttons on a NACODEX mouse (NJ08 MC, NJ07, NJ11, M series)</title>
+<meta name="description" content="Step-by-step guide for NACODEX NJ08 MC, NJ08, NJ07, NJ09, NJ11 and M9 to M11 mice: change the RGB light effect, DPI, button mapping, macros, polling rate and sleep time in your browser, without the NACODEX app.">
+<link rel="canonical" href="https://kanto065.github.io/nacodex-web-driver/guide.html">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://kanto065.github.io/nacodex-web-driver/guide.html">
+<meta property="og:title" content="NACODEX mouse guide: light effect, DPI, buttons and macros">
+<meta property="og:description" content="How to set up a NACODEX NJ or M series mouse in the browser. No app to install.">
+<meta property="og:image" content="https://kanto065.github.io/nacodex-web-driver/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#101113">
+<style>
+:root { --bg: #101113; --panel: #17181b; --line: rgba(255,255,255,.08); --ink: #ededee; --ink-2: #c3c5ca; --muted: #9a9ca3; --accent: #22d3ee; --on-accent: #032a30; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink-2); font: 16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 40px 20px 64px; }
+a { color: var(--accent); }
+h1 { color: var(--ink); font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 8px 0 16px; }
+h2 { color: var(--ink); font-size: 22px; margin: 48px 0 8px; padding-top: 24px; border-top: 1px solid var(--line); }
+h3 { color: var(--ink); font-size: 17px; margin: 24px 0 4px; }
+b, strong { color: var(--ink); }
+li { margin: 4px 0; }
+.top { font-size: 14px; color: var(--muted); }
+.cta { display: inline-block; margin: 8px 0 0; padding: 12px 20px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; }
+nav.toc { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; margin-top: 24px; }
+nav.toc ul { margin: 0; padding-left: 20px; }
+footer { color: var(--muted); font-size: 13px; margin-top: 64px; }
+</style>
+</head>
+<body>
+<main>
+<p class="top"><a href="./">NACODEX Mouse Web Driver</a> › Guide</p>
+<h1>How to set up your NACODEX mouse: light effect, DPI, buttons and macros</h1>
+<p>This guide covers the NACODEX NJ08 MC, NJ08, NJ08 MC PRO, NJ08 Ultra, NJ08 V2, NJ08P SE, NJ07, NJ07 MC, NJ07 MC PRO, NJ07 Ultra, NJ07 V2, NJ09, NJ11, NJ11 MC, NJ11 Ultra, M9, M9 MC, M10 MC and M11. Everything is done in your browser with the free <a href="./">NACODEX Mouse Web Driver</a>, so you don't need to install the 91 MB NACODEX app. Settings are saved to the mouse itself and keep working on any computer.</p>
+<a class="cta" href="./">Open the web driver</a>
+
+<nav class="toc" aria-label="On this page"><ul>
+<li><a href="#light">Change the light effect (RGB)</a></li>
+<li><a href="#dpi">Change the DPI</a></li>
+<li><a href="#buttons">Change what a button does</a></li>
+<li><a href="#macro">Make a macro</a></li>
+<li><a href="#polling">Change the polling rate</a></li>
+<li><a href="#sleep">Change the sleep time</a></li>
+<li><a href="#reset">Reset to factory settings</a></li>
+<li><a href="#faq">Questions</a></li>
+</ul></nav>
+
+<h2 id="connect">Before you start: connect the mouse</h2>
+<ol>
+<li>Use <b>Chrome, Edge or Opera</b> on Windows, macOS, Linux or ChromeOS. Firefox, Safari and phones can't talk to USB devices.</li>
+<li>Quit the official NACODEX app, including its tray icon.</li>
+<li>Plug in the USB cable, or the 2.4G receiver with the mouse switched to 2.4G. Bluetooth won't work for setup.</li>
+<li>Open the <a href="./">web driver</a>, click <b>Connect mouse</b>, pick the NACODEX entry in the list and click <b>Connect</b>.</li>
+</ol>
+
+<h2 id="light">How to change the light effect on a NACODEX NJ08 MC</h2>
+<p>The NJ08 family (NJ08, NJ08 MC, NJ08 MC PRO, NJ08 V2, NJ08P SE and NJ08P V2 SE) has a light strip at the back that shines on the desk.</p>
+<ol>
+<li>Connect the mouse as above.</li>
+<li>Open the <b>Settings</b> tab.</li>
+<li>Under <b>Light effect</b>, pick one of the 7 options: <b>Wave</b>, <b>Neon</b>, <b>Touring flash</b>, <b>Yo-yo ball</b>, <b>One-way flash</b>, <b>Circular breathing</b> or <b>Off</b>.</li>
+</ol>
+<p>The change is saved to the mouse right away. On 2.4G, the light turns itself off after a short time to save battery; no setting changes that.</p>
+<p>NJ07, NJ09, NJ11 and M series mice don't show a light effect option.</p>
+
+<h2 id="dpi">How to change the DPI on a NACODEX mouse</h2>
+<ol>
+<li>Open the <b>DPI</b> tab.</li>
+<li>Choose how many stages the DPI button cycles through, from 1 to 6.</li>
+<li>Drag a stage's slider or type a number. Values snap to steps of 50, up to your model's maximum (8,000, 12,800, 24,000 or 42,000 DPI).</li>
+<li>Click a stage's name to switch to it now. <b>Reset DPI</b> puts the stages back to how the mouse shipped.</li>
+</ol>
+<p>Each stage has its own colour, which is the colour the DPI light on the mouse shows.</p>
+
+<h2 id="buttons">How to change what a button does (remap buttons)</h2>
+<ol>
+<li>Open the <b>Buttons</b> tab, or click a button on the mouse drawing.</li>
+<li>Pick a new action: clicks, back, forward, DPI up or down, media keys, volume, ready-made shortcuts like <i>Copy (Ctrl + C)</i> or <i>Switch apps (Alt + Tab)</i>, any key or key combination, or one of your macros.</li>
+</ol>
+<p>It's saved straight away. <b>Reset all buttons</b> puts every button back to its default.</p>
+
+<h2 id="macro">How to make a macro on a NACODEX mouse</h2>
+<ol>
+<li>Open the <b>Macros</b> tab and click <b>New macro</b>, then give it a name.</li>
+<li>Click <b>Record keys</b>, type the sequence, then click <b>Stop recording</b>. The gaps between keys become delays, and you can edit them.</li>
+<li>Choose how it plays: a set number of times, while held, until another button is pressed, or until pressed again.</li>
+<li>Click <b>Save macros to mouse</b>, then assign the macro to a button on the <b>Buttons</b> tab.</li>
+</ol>
+<p>The mouse holds up to 32 macros, sharing 2,048 bytes.</p>
+
+<h2 id="polling">How to change the polling rate</h2>
+<p>On the <b>Settings</b> tab, under <b>Polling rate</b>, pick 125, 250, 500 or 1000 Hz. It can only be changed on the 2.4G receiver; on the USB cable it is always 1000 Hz.</p>
+
+<h2 id="sleep">How to change the sleep time</h2>
+<p>On the <b>Settings</b> tab, under <b>Sleep after</b>, choose 1 to 100 minutes, or <i>Never</i>. Under <b>Wake up by</b>, choose <i>Moving or clicking</i> or <i>Clicking only</i>. These only matter on the 2.4G receiver.</p>
+
+<h2 id="reset">How to reset a NACODEX mouse to factory settings</h2>
+<p>On the <b>Settings</b> tab, click <b>Restore factory settings</b>. DPI, buttons, polling rate, sleep and lighting go back to how the mouse shipped. Macros stay.</p>
+
+<h2 id="faq">Questions</h2>
+<h3>Do I still need the NACODEX app?</h3>
+<p>No. The web driver sets everything the app sets. Keep the app only for firmware updates.</p>
+<h3>Does NACODEX software work on Mac or Linux?</h3>
+<p>The official app is Windows-only, but the web driver works on macOS, Linux and ChromeOS in Chrome, Edge or Opera. On Linux you may need a udev rule; see the <a href="https://github.com/Kanto065/nacodex-web-driver#readme">README</a>.</p>
+<h3>Will it break my mouse?</h3>
+<p>It sends the same commands as the official driver. If a setting goes wrong, restore factory settings.</p>
+<h3>Can I use it on my phone?</h3>
+<p>No. Mobile browsers can't talk to USB devices.</p>
+<h3>Something doesn't work</h3>
+<p>Use <b>Report a problem</b> at the bottom of the <a href="./">web driver</a>, or <a href="https://github.com/Kanto065/nacodex-web-driver/issues">open an issue on GitHub</a>.</p>
+
+<a class="cta" href="./">Open the web driver</a>
+<footer>Unofficial. Not affiliated with NACODEX. Free and <a href="https://github.com/Kanto065/nacodex-web-driver">open source</a>. Product names are trademarks of their owners.</footer>
+</main>
+</body>
+</html>
