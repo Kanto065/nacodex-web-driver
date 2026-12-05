@@ -30,7 +30,7 @@ Compare with the official app's values:
 
 - DPI stage count, every stage value, the stage in use.
 - Every button's action.
-- Polling rate, angle snapping, scroll direction, sleep timer, wake-up, lighting effect.
+- Polling rate (2.4G only), scroll direction, sleep timer, wake-up, lighting effect.
 
 **Pass:** every value matches.
 
@@ -56,11 +56,9 @@ clicking stage 1 switches the mouse to it.
 
 ## 5. Settings
 
-- Polling rate 500 → check with a polling-rate tester website.
+- Polling rate 500 (2.4G receiver) → check with a polling-rate tester website. On the cable only 1000 Hz is offered.
 - Scroll direction *Reversed* → wheel scrolls the other way.
-- Angle snapping on → slow diagonal lines straighten.
 - Lighting (NJ08 family): each effect shows on the mouse; *Off* turns it off.
-- *While moving: lights turn off* → lights go off while moving.
 
 **Pass:** each setting changes the mouse's behaviour and survives unplugging and replugging.
 

@@ -43,22 +43,25 @@ Next time, the app reconnects on its own as soon as the page opens.
 
 ### Buttons
 - Remap 5 buttons, or 6 on the NJ07, NJ07 MC and NJ09 (which have a remappable DPI button).
-- Mouse actions (left, right, middle, back, forward, scroll up/down, DPI cycle, disabled), media keys,
-  browser and system keys, copy/paste/cut.
+- Mouse actions (left, right, middle, back, forward, scroll up/down, disabled), DPI cycle, DPI up and DPI down,
+  media keys, browser and system keys.
+- Ready-made shortcuts, as in the official app's *Instruction* tab: editing (copy, paste, undo, save, zoom…),
+  back/forward, Windows shortcuts (show desktop, lock screen, File Explorer…) and app switching (Alt+Tab, Task Manager…).
 - **Any key or shortcut:** choose *Key or shortcut…* and press it (for example Ctrl+Shift+T).
 - **Macros** from the Macros tab.
 - Click a button on the mouse drawing to jump to its row.
 - A confirmation before a change that would leave no button doing a left click.
 
 ### Settings
-- Polling rate 125, 250, 500 or 1000 Hz.
-- Angle snapping (straight-line correction) on or off.
-- Scroll direction normal or reversed.
-- Sleep timer 1–100 minutes, or never (2.4G and Bluetooth).
-- Wake up with a click, or with moving and clicking.
+- One card per setting, each saying what it does, with every option named.
+- Polling rate 125, 250, 500 or 1000 Hz on the 2.4G receiver; the USB cable always runs at 1000 Hz, so there the
+  choice is hidden, as in the official app.
+- Scroll direction standard or reversed.
+- Sleep after 1, 5, 10 or 30 minutes, or never (2.4G and Bluetooth).
+- Wake up by moving or clicking, or by clicking only.
 - **Lighting** on the models whose official app has it (NJ08, NJ08 MC, NJ08 MC PRO, NJ08 V2, NJ08P SE,
-  NJ08P V2 SE): Wave, Neon, Touring flash, Yo-yo ball, One-way flash, Circular breathing, Off; and whether the
-  lights stay on or turn off while the mouse moves.
+  NJ08P V2 SE): Wave, Neon, Touring flash, Yo-yo ball, One-way flash, Circular breathing, Off. The mouse drawing previews the effect at the back,
+  where the light strip is; the mouse can't report its light, so the preview is an imitation, not a live mirror.
 - Restore factory settings (the model's own defaults; macros stay).
 
 ### Macros
@@ -115,7 +118,8 @@ mouse. Reports are welcome; see [TESTING.md](TESTING.md).
 | Feature | USB cable | 2.4G receiver |
 |---|---|---|
 | Model detection, firmware version | ✅ | ✅ |
-| DPI, polling rate, angle snapping, scroll direction | ✅ | ✅ (the mouse must be awake) |
+| DPI, scroll direction | ✅ | ✅ (the mouse must be awake) |
+| Polling rate | fixed at 1000 Hz | ✅ (the mouse must be awake) |
 | Buttons and macros | ✅ | ✅ (the mouse must be awake) |
 | Sleep timer, wake-up | ✅ (applies on wireless) | ✅ |
 | Lighting | ✅ | ✅ |
@@ -128,7 +132,7 @@ Bluetooth isn't supported: the official driver only configures over the cable an
 
 | On the mouse (survives closing the tab, unplugging, other computers) | In this browser only |
 |---|---|
-| DPI stages, active stage, buttons, polling rate, angle snapping, scroll direction, sleep, wake-up, lighting, macros | Macro names and editable steps |
+| DPI stages, active stage, buttons, polling rate, scroll direction, sleep, wake-up, lighting, macros | Macro names and editable steps |
 
 ## Not supported
 

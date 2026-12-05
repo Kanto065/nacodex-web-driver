@@ -49,35 +49,37 @@ dot is the colour the mouse's DPI light shows for that stage.
 
 1. Open the **Buttons** tab, or click a button on the mouse drawing.
 2. Pick a new action from the list:
-   - **Mouse:** clicks, back, forward, scroll, DPI cycle, or *Disabled*.
+   - **Mouse:** clicks, back, forward, scroll, or *Disabled*.
+   - **DPI:** DPI cycle, DPI up, DPI down.
    - **Media:** play/pause, tracks, volume, mute.
-   - **System:** copy, paste, cut, screen brightness, browser keys, calculator, mail.
+   - **System:** screen brightness, browser keys, calculator, mail.
+   - **Editing, Navigation, Windows, Apps:** ready-made shortcuts, for example *Copy (Ctrl + C)*,
+     *Show desktop (Win + D)* or *Switch apps (Alt + Tab)*.
    - **Keyboard → Key or shortcut…:** then press the key or combination, for example Ctrl+Shift+T. Esc cancels.
    - **Macros:** any macro you made (see below).
 
 It's saved straight away. If a change would leave no button doing a left click, the app asks first. **Reset all
 buttons** puts every button back to what it did out of the box.
 
-### Polling rate, angle snapping, scroll direction
+### Polling rate and scroll direction
 
-On the **Settings** tab, under *Tracking*:
+On the **Settings** tab, each setting has its own card:
 
 - **Polling rate:** how many times a second the mouse reports. 1000 Hz is smoothest; lower rates save battery.
-- **Angle snapping:** straightens lines that wobble a little. Most people leave it off for games.
+  You can only choose it on the 2.4G receiver; on the USB cable it is always 1000 Hz.
 - **Scroll direction:** *Reversed* swaps wheel up and wheel down.
 
 ### Sleep and wake-up
 
-On the **Settings** tab, under *Power*. These only matter on the 2.4G receiver.
+On the **Settings** tab. These only matter on the 2.4G receiver.
 
-- **Sleep after:** minutes of no use before the mouse sleeps (1 to 100).
-- **Never sleep:** keeps it awake; the battery runs down faster.
-- **Wake up with:** *A click* or *Moving or a click*.
+- **Sleep after:** 1, 5, 10 or 30 minutes of no use, or *Never* (the battery runs down faster).
+- **Wake up by:** *Moving or clicking*, or *Clicking only*.
 
 ### Lighting
 
-On the **Settings** tab, under *Lighting*, on models with lights (NJ08 family). Pick an effect, or *Off*. *While
-moving* chooses whether the lights stay on or turn off while you move the mouse.
+On the **Settings** tab, under *Light effect*, on models with lights (NJ08 family). Pick an effect, or *Off*. The
+mouse drawing shows roughly how it looks at the back of the mouse; it can't follow the real light colour by colour.
 
 ### Make a macro (one button plays many keys)
 

@@ -29,14 +29,26 @@ Object.assign(HID, {
 });
 const HID_NAME = Object.fromEntries(Object.values(HID));
 
+const C = (name, mods, key) => [name, 16, mods, key]; // a shortcut: Ctrl 1, Shift 2, Alt 4, Win 8
 const ACTIONS = {
   Mouse: [['Left click',32,1],['Right click',32,2],['Middle click',32,4],['Back',32,8],['Forward',32,16],
-          ['Scroll up',33,56,1],['Scroll down',33,56,255],['DPI cycle',33,85],['Disabled',32,0]],
+          ['Scroll up',33,56,1],['Scroll down',33,56,255],['Disabled',32,0]],
+  DPI: [['DPI cycle',33,85],['DPI up',240,1,1],['DPI down',240,1,2]],
   Media: [['Play / pause',48,205],['Next track',48,181],['Previous track',48,182],['Stop',48,183],['Mute',48,226],
           ['Volume up',48,233],['Volume down',48,234],['Media player',48,131,1]],
-  System: [['Copy',16,1,6],['Paste',16,1,25],['Cut',16,1,27],['Brightness up',48,111],['Brightness down',48,112],
-           ['Browser home',48,35,2],['Browser back',48,36,2],['Browser forward',48,37,2],['Browser refresh',48,39,2],
+  System: [['Brightness up',48,111],['Brightness down',48,112],
+           ['Browser home',48,35,2],['Browser back',48,36,2],['Browser forward',48,37,2],['Browser refresh',48,39,2],['Browser stop',48,38,2],
            ['Browser search',48,33,2],['Browser favourites',48,42,2],['Calculator',48,146,1],['My computer',48,148,1],['Mail',48,138,1]],
+  // the official driver's "Instruction" tab: ready-made shortcuts
+  Editing: [C('Copy (Ctrl + C)',1,6),C('Paste (Ctrl + V)',1,25),C('Cut (Ctrl + X)',1,27),C('Undo (Ctrl + Z)',1,29),C('Redo (Ctrl + Y)',1,28),
+            C('Select all (Ctrl + A)',1,4),C('Save (Ctrl + S)',1,22),C('Open (Ctrl + O)',1,18),C('New (Ctrl + N)',1,17),
+            C('New tab (Ctrl + T)',1,23),C('Close tab (Ctrl + W)',1,26),C('Zoom in (Ctrl + =)',1,46),C('Zoom out (Ctrl + -)',1,45),C('Reset zoom (Ctrl + 0)',1,39)],
+  Navigation: [C('Go back (Alt + Left)',4,80),C('Go forward (Alt + Right)',4,79)],
+  Windows: [C('Task view (Win + Tab)',8,43),C('Show desktop (Win + D)',8,7),C('File Explorer (Win + E)',8,8),C('Settings (Win + I)',8,12),
+            C('Lock screen (Win + L)',8,15),C('Search (Win + S)',8,22),C('Run (Win + R)',8,21),C('Quick link menu (Win + X)',8,27),
+            C('Notifications (Win + A)',8,4),C('Cast (Win + K)',8,14),C('Taskbar apps (Win + T)',8,23),C('System tray (Win + B)',8,5),
+            C('Game Bar (Win + G)',8,10),C('Emoji (Win + .)',8,55),C('Magnifier (Win + =)',8,46),C('Accessibility (Win + U)',8,24),C('Narrator (Win + Ctrl + Enter)',9,40)],
+  Apps: [C('Switch apps (Alt + Tab)',4,43),C('Next app (Alt + Esc)',4,41),C('Close app (Alt + F4)',4,61),C('Task Manager (Ctrl + Shift + Esc)',3,41),C('Start menu (Ctrl + Esc)',1,41)],
 };
 const keyId = k => [k.type, k.code1, k.code2 || 0, k.code3 || 0].join(',');
 const MODS = [[1,'Ctrl'],[2,'Shift'],[4,'Alt'],[8,'Win'],[16,'Right Ctrl'],[32,'Right Shift'],[64,'Right Alt'],[128,'Right Win']];
@@ -69,9 +81,7 @@ function toast(msg) {
   clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2600);
 }
 function saving(p) {
-  const s = $('#save'); s.hidden = false; s.dataset.state = 'busy'; s.textContent = 'Saving…';
-  return p.then(r => { s.dataset.state = 'ok'; s.textContent = 'Saved to mouse'; return r; },
-    e => { s.dataset.state = 'error'; s.textContent = 'Not saved'; toast(e.message); });
+  return p.then(r => { toast('Saved to mouse'); return r; }, e => toast(`Not saved: ${e.message}`));
 }
 function ask(title, body, yes = 'Continue') {
   const d = $('#ask'); $('#askTitle').textContent = title; $('#askBody').textContent = body; $('#askYes').textContent = yes;
@@ -86,6 +96,14 @@ function pushConfig(delay = 0) {
 }
 const pushKeys = () => saving(mouse.setKeys(keys));
 
+// ---------- mouse colour (only the drawing; nothing is sent to the mouse) ----------
+function setShell(c) {
+  document.documentElement.dataset.shell = c; localStorage.setItem('njweb-shell', c);
+  document.querySelectorAll('.swatches button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.shell === c)));
+}
+setShell(localStorage.getItem('njweb-shell') === 'white' ? 'white' : 'black');
+document.querySelectorAll('.swatches button').forEach(b => (b.onclick = () => setShell(b.dataset.shell)));
+
 // ---------- connection ----------
 $('#modelList').append(...MODEL_NAMES.map(n => h('li', { textContent: n })));
 if (!('hid' in navigator)) { $('#noHid').hidden = false; $('#btnConnect').disabled = true; }
@@ -96,7 +114,7 @@ const pick = devs => devs
 
 function view(name) {
   $('.connect').hidden = name !== 'connect'; $('#studio').hidden = name !== 'studio';
-  $('#btnDisconnect').hidden = name !== 'studio'; $('#save').hidden = true;
+  $('#btnDisconnect').hidden = $('#crumb').hidden = $('#devInfo').hidden = name !== 'studio';
   document.querySelector('.skip-link').href = name === 'connect' ? '#main' : '#studio';
 }
 
@@ -112,8 +130,9 @@ async function open(dev) {
     cfg = await mouse.config(model.defaults);
     cfg.dpi = cfg.dpi.map(clampDpi);
     keys = await mouse.keys();
-    $('#dName').textContent = model.name;
-    $('#dSub').textContent = `${mouse.wired ? 'USB cable' : '2.4G receiver'} · firmware ${fw}`;
+    $('#dName').textContent = $('#cModel').textContent = model.name;
+    $('#dSub').textContent = mouse.wired ? 'USB cable' : '2.4G receiver';
+    $('#fFw').textContent = fw;
     $('#fId').textContent = id || `USB ${dev.vendorId.toString(16)}:${dev.productId.toString(16)}`;
     view('studio'); renderAll();
     if (!model.known) toast('Unknown model: using safe limits. Please report its model ID.');
@@ -125,18 +144,14 @@ async function open(dev) {
     console.error(e); toast(`Couldn't open the mouse. Close the NACODEX app and try again. (${e.message})`);
   } finally { btn.disabled = !('hid' in navigator); btn.textContent = 'Connect mouse'; }
 }
-function close() { mouse = null; stopRec(); view('connect'); $('#battRow').hidden = $('#battSmall').hidden = true; }
+function close() { mouse = null; stopRec(); view('connect'); $('#battRow').hidden = true; }
 function showBattery(level, charging) {
   level = Math.min(100, Math.max(0, level));
-  const label = `Battery ${level}%${charging ? ', charging' : ''}`;
-  for (const el of [$('#battBig'), $('#battSmall')]) {
-    const lv = () => h('span', { className: 'lv num', textContent: level });
-    el.replaceChildren(lv(), h('i', {}, lv()));
-    el.style.setProperty('--w', level + '%');
-    el.classList.toggle('full', level >= 98); el.classList.toggle('low', level <= 20 && level > 10); el.classList.toggle('crit', level <= 10);
-    el.ariaLabel = label; el.title = label; el.hidden = false;
-  }
-  $('#battRow').hidden = false; $('#battNote').textContent = charging ? 'Charging' : '';
+  const bar = $('#battLevel');
+  countTo($('#rBatt'), level, String); $('#battLabel').textContent = charging ? 'Charging' : 'Battery';
+  bar.style.setProperty('--w', level + '%');
+  bar.classList.toggle('low', level <= 20 && level > 10); bar.classList.toggle('crit', level <= 10);
+  $('#battRow').title = `Battery ${level}%${charging ? ', charging' : ''}`; $('#battRow').hidden = false;
 }
 function onPush(d) {
   if (d[0] === 250 && d[8] !== 208 && cfg) { // the DPI button (or polling) changed on the mouse itself
@@ -162,6 +177,15 @@ const tabs = [...document.querySelectorAll('[role=tab]')];
 function showTab(tab) {
   stopRec();
   tabs.forEach(t => { const on = t === tab; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; $('#' + t.getAttribute('aria-controls')).hidden = !on; });
+  // say where we are, and light up on the mouse what this tab controls
+  $('#studio').dataset.tab = tab.id; $('#cTab').textContent = tab.textContent;
+  if (keys) mapNote();
+  $('#' + tab.getAttribute('aria-controls')).querySelectorAll('.seg').forEach(s => placeInd(s, false));
+}
+function mapNote() {
+  const tab = $('#studio').dataset.tab, hasMacro = keys.slice(0, model.buttons).some(k => k.type === 112);
+  $('#mapNote').textContent = { 't-dpi': 'The coloured light shows the stage', 't-buttons': 'Click a button to change it', 't-settings': model.lighting && cfg.light_mode !== 6 ? `Light at the back: ${LIGHTS[cfg.light_mode]} (preview)` : 'Stored in the mouse, not this computer',
+    't-macros': hasMacro ? 'Marked buttons play a macro' : '' }[tab] || '';
 }
 tabs.forEach((t, i) => {
   t.onclick = () => showTab(t);
@@ -172,36 +196,75 @@ tabs.forEach((t, i) => {
 });
 
 // ---------- rendering ----------
+// A row of choices; the highlight slides from the old choice to the new one.
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function seg(el, options, value, onPick) {
-  el.replaceChildren(...options.map(([label, v]) => h('button', { type: 'button', textContent: label, ariaPressed: String(v === value), onclick: () => onPick(v) })));
+  const ind = el.querySelector(':scope > .seg-ind') || h('span', { className: 'seg-ind', ariaHidden: 'true' });
+  el.replaceChildren(ind, ...options.map(([label, v]) => h('button', { type: 'button', ariaPressed: String(v === value), onclick: () => onPick(v) }, label)));
+  placeInd(el, true);
+}
+function placeInd(el, animate) {
+  const ind = el.querySelector(':scope > .seg-ind'), b = el.querySelector('[aria-pressed=true]');
+  if (!ind) return;
+  ind.style.opacity = b ? '' : '0';
+  if (!b || !b.offsetWidth) return; // in a hidden tab: placed when the tab opens
+  const to = { x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight }, from = el._at;
+  Object.assign(ind.style, { width: to.w + 'px', height: to.h + 'px', transform: `translate(${to.x}px, ${to.y}px)` });
+  if (animate && from && (from.x !== to.x || from.y !== to.y) && !still())
+    ind.animate([{ transform: `translate(${from.x}px, ${from.y}px) scale(${from.w / to.w}, ${from.h / to.h})` }, { transform: `translate(${to.x}px, ${to.y}px)` }],
+      { duration: 260, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+  el._at = to;
+}
+// A figure counts from its old value to the new one.
+function countTo(el, to, format = fmt) {
+  const from = +(el.dataset.v ?? String(el.textContent).replace(/\D/g, '')) || 0;
+  el.dataset.v = to; cancelAnimationFrame(el._raf);
+  if (from === to || still()) { el.textContent = format(to); return; }
+  const t0 = performance.now(), d = 450;
+  const step = t => { const k = Math.min(1, (t - t0) / d); el.textContent = format(Math.round(from + (to - from) * (1 - (1 - k) ** 3))); if (k < 1) el._raf = requestAnimationFrame(step); };
+  el._raf = requestAnimationFrame(step);
 }
 function renderAll() { renderSchematic(); renderDpi(); renderButtons(); renderSettings(); renderMacros(); renderFacts(); }
 function renderFacts() {
   const i = cfg.dpi_index;
-  const r = $('#rDpi'), v = fmt(cfg.dpi[i]);
-  if (r.textContent !== v) { r.textContent = v; r.classList.remove('roll'); void r.offsetWidth; r.classList.add('roll'); }
-  $('#rDot').style.background = STAGE_COLORS[i];
-  $('#rStage').textContent = `stage ${i + 1} of ${cfg.dpi_count}`;
-  $('#fRate').textContent = `${RATES[cfg.report_rate] ?? '?'} Hz`;
+  countTo($('#rDpi'), cfg.dpi[i]);
+  // one pip per stage, the one in use in its light colour
+  $('#dpiPips').replaceChildren(...Array.from({ length: cfg.dpi_count }, (_, n) => h('i', n === i ? { className: 'on', style: `background:${STAGE_COLORS[i]}` } : {})));
+  $('#dpiTile').title = `Stage ${i + 1} of ${cfg.dpi_count}`;
+  $('#studio').style.setProperty('--led', STAGE_COLORS[i]); // the DPI light on the drawing
+  // the light under the mouse, previewed around the drawing
+  const g = $('#glow'), lit = model.lighting && cfg.light_mode !== 6;
+  g.hidden = !lit; g.dataset.fx = cfg.light_mode;
+  if (lit && !g.style.getPropertyValue('--shape')) {
+    const d = document.querySelector('#mbody path').getAttribute('d');
+    g.style.setProperty('--shape', `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 282 544'><path d='${d}'/></svg>`)}")`);
+  }
+  mapNote();
+  // polling: the four rates as steps, filled up to the one in use
+  const rate = mouse.wired ? 3 : cfg.report_rate; // the cable always runs at 1000 Hz
+  countTo($('#fRate'), RATES[rate] ?? 0, String);
+  $('#ratePips').replaceChildren(...RATES.map((_, n) => h('i', n <= rate ? { className: 'on' } : {})));
+  $('#rateTile').title = `${RATES[rate] ?? '?'} reports per second`;
 }
 
 // Top view of the mouse; each button is a target that opens its row on the Buttons tab.
 function renderSchematic() {
-  const s = svg('svg', { viewBox: '0 0 160 250', role: 'group', 'aria-label': 'Mouse buttons' });
-  const body = 'M80 10C42 10 22 38 20 88L18 165C16 214 46 240 80 240S144 214 142 165L140 88C138 38 118 10 80 10Z';
-  const clip = svg('clipPath', { id: 'mb' }); clip.append(svg('path', { d: body }));
-  s.append(svg('defs', {}), svg('path', { d: body, class: 'body' }));
-  s.firstChild.append(clip);
+  // the same drawing as the landing page (the #nj08 symbol, traced from the official driver's render),
+  // with a clickable area over each button
+  const s = svg('svg', { viewBox: '0 0 282 544', role: 'group', 'aria-label': 'Mouse buttons' });
+  s.append(svg('use', { href: '#nj08', width: 282, height: 544 }));
+  const clip = 'url(#mbody)';
   const parts = [
-    [0, svg('rect', { x: 0, y: 0, width: 79, height: 104, 'clip-path': 'url(#mb)' })],
-    [1, svg('rect', { x: 81, y: 0, width: 79, height: 104, 'clip-path': 'url(#mb)' })],
-    [2, svg('rect', { x: 71, y: 30, width: 18, height: 40, rx: 9 })],
-    [4, svg('rect', { x: 6, y: 112, width: 10, height: 34, rx: 5 })],
-    [3, svg('rect', { x: 6, y: 152, width: 10, height: 34, rx: 5 })],
-    [5, svg('rect', { x: 73, y: 80, width: 14, height: 12, rx: 4 })],
+    [0, svg('path', { d: 'M0 0H118V150H143V240H0Z', 'clip-path': clip })],
+    [1, svg('path', { d: 'M162 0H282V240H143V150H162Z', 'clip-path': clip })],
+    [2, svg('rect', { x: 120, y: 52, width: 40, height: 96, rx: 14 }), 'wheel'],
+    [4, svg('rect', { x: -2, y: 166, width: 14, height: 70, rx: 5, 'clip-path': clip }), 'side'],
+    [3, svg('rect', { x: -2, y: 250, width: 14, height: 72, rx: 5, 'clip-path': clip }), 'side'],
+    [5, svg('rect', { x: 131, y: 158, width: 24, height: 16, rx: 6 }), 'led'], // models with a DPI button on top (behind the wheel)
   ].filter(([slot]) => slot < model.buttons);
-  for (const [slot, el] of parts) {
-    el.setAttribute('class', 'hit' + (slot === selSlot ? ' sel' : ''));
+  for (const [slot, el, kind] of parts) {
+    el.setAttribute('class', ['hit', kind, slot === selSlot && 'sel', keys[slot].type === 112 && 'has-macro'].filter(Boolean).join(' '));
+    el.dataset.slot = slot; el.setAttribute('vector-effect', 'non-scaling-stroke');
     el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button');
     el.setAttribute('aria-label', `${BUTTONS[slot][0]}: ${keyName(keys[slot])}`);
     const title = svg('title', {}); title.textContent = `${BUTTONS[slot][0]}: ${keyName(keys[slot])}`; el.append(title);
@@ -211,6 +274,7 @@ function renderSchematic() {
     s.append(el);
   }
   $('#schematic').replaceChildren(s);
+  mapNote();
 }
 
 function renderDpi() {
@@ -221,9 +285,14 @@ function renderDpi() {
   $('#stages').replaceChildren(...cfg.dpi.map((v, i) => {
     const off = i >= cfg.dpi_count, active = i === cfg.dpi_index;
     const num = h('input', { type: 'number', min: model.dpiMin, max: model.dpiMax, step: 50, value: v, disabled: off, className: 'num', ariaLabel: `Stage ${i + 1} DPI` });
-    const rng = h('input', { type: 'range', min: model.dpiMin, max: model.dpiMax, step: 50, value: v, disabled: off, ariaLabel: `Stage ${i + 1} DPI slider` });
-    const set = (x, delay) => { x = clampDpi(x); cfg.dpi[i] = x; num.value = x; rng.value = x; pushConfig(delay); };
-    rng.oninput = () => { num.value = rng.value; set(rng.value, 350); };
+    // logarithmic, so the everyday 400-3200 range gets most of the track instead of the first tenth
+    const span = Math.log(model.dpiMax / model.dpiMin), toPos = d => Math.round(1000 * Math.log(d / model.dpiMin) / span);
+    const rng = h('input', { type: 'range', className: 'dpi-range', min: 0, max: 1000, value: toPos(v), disabled: off, ariaLabel: `Stage ${i + 1} DPI slider` });
+    rng.style.setProperty('--c', STAGE_COLORS[i]);
+    const show = d => { rng.value = toPos(d); rng.style.setProperty('--p', rng.value / 10 + '%'); rng.setAttribute('aria-valuetext', `${d} DPI`); };
+    show(v);
+    const set = (x, delay) => { x = clampDpi(x); cfg.dpi[i] = x; num.value = x; show(x); pushConfig(delay); };
+    rng.oninput = () => { const d = clampDpi(model.dpiMin * Math.exp(rng.value / 1000 * span)); cfg.dpi[i] = d; num.value = d; rng.style.setProperty('--p', rng.value / 10 + '%'); rng.setAttribute('aria-valuetext', `${d} DPI`); pushConfig(350); };
     num.onchange = () => set(num.value, 0);
     const pickBtn = h('button', { type: 'button', className: 'pick', disabled: off, ariaPressed: String(active), ariaLabel: `Use stage ${i + 1} now`,
       onclick: () => { cfg.dpi_index = i; renderDpi(); pushConfig(); } },
@@ -259,7 +328,8 @@ function renderButtons() {
       setKey(i, { type, code1, code2, code3 });
     };
     sel.onfocus = () => { selSlot = i; renderSchematic(); };
-    return h('div', { className: 'row' + (i === selSlot ? ' sel' : '') },
+    const hot = on => $(`#schematic [data-slot="${i}"]`)?.classList.toggle('hot', on);
+    return h('div', { className: 'row' + (i === selSlot ? ' sel' : ''), onmouseenter: () => hot(true), onmouseleave: () => hot(false) },
       h('label', { className: 'name', htmlFor: 'btn' + i }, BUTTONS[i][0], BUTTONS[i][1] ? h('small', { textContent: BUTTONS[i][1] }) : []),
       h('div', { className: 'ctl' }, sel, cap));
   }));
@@ -276,28 +346,20 @@ $('#btnResetKeys').onclick = async () => {
 };
 
 function renderSettings() {
-  seg($('#rate'), RATES.map((r, v) => [r === 1000 ? '1000 Hz' : String(r), v]), cfg.report_rate, v => { cfg.report_rate = v; renderSettings(); pushConfig(); });
-  seg($('#scroll'), [['Normal', 0], ['Reversed', 1]], cfg.scroll_flag, v => { cfg.scroll_flag = v; renderSettings(); pushConfig(); });
-  seg($('#wake'), [['A click', 0], ['Moving or a click', 1]], cfg.wakeup_flag, v => { cfg.wakeup_flag = v; renderSettings(); pushConfig(); });
-  seg($('#moveLight'), [['Lights stay on', 0], ['Lights turn off', 1]], cfg.move_light_flag, v => { cfg.move_light_flag = v; renderSettings(); pushConfig(); });
-  $('#angle').checked = !!(cfg.sensor_flag & 1);
-  $('#never').checked = cfg.sleep_light === 0;
-  $('#sleepRow').hidden = cfg.sleep_light === 0;
-  if (cfg.sleep_light) $('#sleep').value = cfg.sleep_light;
-  sleepLabel();
+  // every setting is a choice with each option named, so you never have to guess what "on" means
+  const pick = (id, options, value, set) => seg($(id), options, value, v => { set(v); renderSettings(); pushConfig(); });
+  $('#rateNote').textContent = mouse.wired ? 'On the cable the mouse always reports 1000 times a second. The choice opens on the 2.4G receiver.'
+    : 'How often the mouse reports to the computer. Higher feels quicker, lower saves battery.';
+  if (mouse.wired) seg($('#rate'), [['1000 Hz', 3]], 3, () => {});
+  else pick('#rate', RATES.map((r, v) => [r === 1000 ? '1000 Hz' : String(r), v]), cfg.report_rate, v => (cfg.report_rate = v));
+  pick('#scroll', [['Standard', 0], ['Reversed', 1]], cfg.scroll_flag ? 1 : 0, v => (cfg.scroll_flag = v));
+  // sleep: a few common times, the mouse's own value if it's another one, or never
+  const cur = cfg.sleep_light, mins = [...new Set([1, 5, 10, 30, ...(cur ? [cur] : [])])].sort((a, b) => a - b);
+  pick('#sleep', [...mins.map(m => [`${m} min`, m]), ['Never', 0]], cur, v => (cfg.sleep_light = v));
+  pick('#wake', [['Moving or clicking', 1], ['Clicking only', 0]], cfg.wakeup_flag ? 1 : 0, v => (cfg.wakeup_flag = v));
   $('#lightCard').hidden = !model.lighting;
-  $('#light').replaceChildren(...LIGHTS.map((n, v) => h('option', { value: v, textContent: n, defaultSelected: v === cfg.light_mode })));
-  $('#light').value = cfg.light_mode;
+  pick('#light', LIGHTS.map((n, v) => [[h('i', { className: `fx-dot fx${v}` }), n], v]), cfg.light_mode, v => (cfg.light_mode = v));
 }
-const sleepLabel = () => ($('#sleepVal').textContent = `${$('#sleep').value} min`);
-let lastSleep = 10;
-$('#angle').onchange = e => { cfg.sensor_flag = (cfg.sensor_flag & ~1) | (e.target.checked ? 1 : 0); pushConfig(); };
-$('#never').onchange = e => {
-  if (e.target.checked) { lastSleep = cfg.sleep_light || lastSleep; cfg.sleep_light = 0; } else cfg.sleep_light = lastSleep;
-  renderSettings(); pushConfig();
-};
-$('#sleep').oninput = e => { cfg.sleep_light = +e.target.value; sleepLabel(); pushConfig(350); };
-$('#light').onchange = e => { cfg.light_mode = +e.target.value; pushConfig(); };
 $('#btnFactory').onclick = async () => {
   if (!await ask('Restore factory settings?', 'DPI, buttons, polling rate, sleep and lighting go back to how the mouse shipped. Macros stay.', 'Restore')) return;
   cfg = structuredClone(model.defaults); keys = DEFAULT_KEYS.map(k => ({ ...k }));

@@ -6,159 +6,263 @@
 <title>NACODEX Mouse Web Driver: DPI, buttons and lighting in the browser</title>
 <meta name="description" content="Unofficial browser driver for NACODEX NJ and M series mice. Set DPI stages, buttons, polling rate, sleep, lighting and macros over WebHID.">
 <meta name="theme-color" content="#101113">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101113'/%3E%3Cpath d='M16 6c-5 0-8 3.5-8 9v3c0 5 3.5 8 8 8s8-3 8-8v-3c0-5.5-3-9-8-9z' fill='none' stroke='%23ff5a1f' stroke-width='2.4'/%3E%3Cpath d='M16 7v8' stroke='%23ff5a1f' stroke-width='2.4'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101113'/%3E%3Cpath d='M16 6c-5 0-8 3.5-8 9v3c0 5 3.5 8 8 8s8-3 8-8v-3c0-5.5-3-9-8-9z' fill='none' stroke='%2322d3ee' stroke-width='2.4'/%3E%3Cpath d='M16 7v8' stroke='%2322d3ee' stroke-width='2.4'/%3E%3C/svg%3E">
 <style>
+/* Direction: a desk at night. Graphite chrome, one cyan accent for actions and selection,
+   and the mouse's own six DPI-stage light colours as the only other hues (the signature). */
 :root {
-  --bg: #101113; --panel: #17181b; --panel-2: #1e2024; --line: rgba(255,255,255,.08); --line-2: rgba(255,255,255,.16);
-  --ink: #ededee; --muted: #a3a5ab; --accent: #ff5a1f; --on-accent: #1c0a03; --ok: #52c98e; --warn: #f0b443; --err: #ff7369;
+  --bg: #101113; --panel: #17181b; --panel-2: #1f2125; --line: rgba(255,255,255,.08); --line-2: rgba(255,255,255,.14);
+  --ink: #ededee; --ink-2: #c3c5ca; --muted: #9a9ca3; --accent: #22d3ee; --on-accent: #032a30; --ok: #4cc38a; --warn: #f0b443; --err: #ff7369;
   --r-s: 8px; --r-m: 12px; --r-l: 16px;
-  --ease: cubic-bezier(.2,.8,.2,1);
+  --ease: cubic-bezier(.22,1,.36,1);
+  --wrap: 1232px; --gutter: max(24px, calc((100% - var(--wrap)) / 2));
+  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
   --action: var(--accent); --action-ink: var(--on-accent); --line-strong: var(--line-2); --card: var(--panel); --s-2: 8px; --r-btn: var(--r-s);
+  --led: #34c759;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body { background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; min-height: 100dvh; display: flex; flex-direction: column; }
-h1, h2, h3 { margin: 0; font-weight: 650; letter-spacing: -.01em; line-height: 1.2; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; min-height: 100dvh; display: flex; flex-direction: column; }
+h1, h2, h3 { margin: 0; font-weight: 500; line-height: 1.2; }
 p { margin: 0; }
+b { font-weight: 600; }
 .muted { color: var(--muted); }
 .num { font-variant-numeric: tabular-nums; }
-.mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; }
+.mono { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .skip-link { position: absolute; left: 16px; top: -48px; background: var(--accent); color: var(--on-accent); padding: 8px 12px; border-radius: var(--r-s); z-index: 10; }
 .skip-link:focus { top: 8px; }
 
-/* header */
-.bar { height: 60px; display: flex; align-items: center; gap: 16px; padding: 0 24px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: rgba(16,17,19,.92); backdrop-filter: blur(8px); z-index: 5; }
-.mark { display: flex; align-items: center; gap: 10px; font-weight: 650; }
-.mark svg { width: 26px; height: 26px; }
+/* header: the wordmark, then where you are */
+.bar { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 var(--gutter); border-bottom: 1px solid var(--line); position: sticky; top: 0; background: rgba(16,17,19,.94); backdrop-filter: blur(8px); z-index: 5; }
+.mark { display: flex; align-items: center; gap: 10px; font-weight: 500; white-space: nowrap; }
+.mark svg { width: 24px; height: 24px; flex: none; }
+.crumb { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; min-width: 0; white-space: nowrap; }
+.crumb span + span::before { content: "/"; margin-right: 8px; color: rgba(255,255,255,.2); }
+.crumb span:last-child { color: var(--ink); }
 .bar .grow { flex: 1; }
-.save { font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 8px; min-height: 44px; }
-.save::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
-.save[data-state=busy]::before { background: var(--warn); }
-.save[data-state=error] { color: var(--err); }
-.save[data-state=error]::before { background: var(--err); }
 
 /* controls: one button family */
 button, select, input { font: inherit; color: inherit; }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: var(--r-btn); border: 1px solid var(--line-2); background: var(--panel-2); cursor: pointer; font-size: 15px; font-weight: 550; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--r-btn); border: 1px solid var(--line-2); background: var(--panel-2); cursor: pointer; font-size: 15px; font-weight: 500; transition: background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease); }
+.btn:hover { border-color: rgba(255,255,255,.26); }
 .btn--primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn--primary:hover { background: #67e8f9; border-color: #67e8f9; }
 .btn.quiet { background: transparent; }
+.btn.quiet:hover { background: var(--panel-2); }
 .btn.danger { color: var(--err); background: transparent; }
+.btn.danger:hover { background: rgba(255,115,105,.08); border-color: rgba(255,115,105,.4); }
 .btn:disabled { opacity: .45; cursor: not-allowed; pointer-events: none; }
-select, input[type=number], input[type=text] { min-height: 44px; background: var(--bg); border: 1px solid var(--line-2); border-radius: var(--r-s); padding: 0 12px; font-size: 15px; }
+select, input[type=number], input[type=text] { min-height: 44px; background: var(--bg); border: 1px solid var(--line-2); border-radius: var(--r-s); padding: 0 12px; font-size: 15px; transition: border-color .15s var(--ease); }
 select { min-width: 220px; cursor: pointer; }
 select:hover, input[type=number]:hover, input[type=text]:hover { border-color: rgba(255,255,255,.28); }
-input[type=number] { width: 110px; }
+input[type=number] { width: 112px; }
 input[type=range] { accent-color: var(--accent); flex: 1; min-width: 120px; height: 44px; cursor: pointer; }
-.seg { display: inline-flex; padding: 3px; gap: 3px; background: var(--bg); border: 1px solid var(--line-2); border-radius: var(--r-s); flex-wrap: wrap; }
-.seg button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; font-size: 15px; transition: background .14s, color .14s; }
-.seg button:hover { color: var(--ink); background: var(--panel-2); }
-.seg button[aria-pressed=true] { background: var(--ink); color: var(--bg); font-weight: 600; }
-.switch { appearance: none; width: 44px; height: 26px; border-radius: 13px; background: var(--line-2); position: relative; cursor: pointer; transition: background .16s; margin: 9px 0; flex: none; }
-.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); transition: transform .16s var(--ease); }
-.switch:checked { background: var(--accent); }
-.switch:checked::after { transform: translateX(18px); background: var(--on-accent); }
-.switch::after { transform-origin: left center; }
-.switch:active::after { transform: scaleX(1.2); }
-.switch:checked:active::after { transform: translateX(14px) scaleX(1.2); }
+/* DPI slider: a thin track filled in the stage's own colour, a round handle that grows while held */
+.dpi-range { appearance: none; -webkit-appearance: none; background: transparent; --c: var(--accent); --p: 50%; }
+.dpi-range::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--c) var(--p), var(--line-2) var(--p)); }
+.dpi-range::-moz-range-track { height: 6px; border-radius: 3px; background: var(--line-2); }
+.dpi-range::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--c); }
+.dpi-range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; background: #f4f4f5; border: 0;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 30%, transparent), 0 1px 3px rgba(0,0,0,.5); transition: transform .15s var(--ease), box-shadow .15s var(--ease); }
+.dpi-range::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #f4f4f5; border: 0; box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 30%, transparent), 0 1px 3px rgba(0,0,0,.5); }
+.dpi-range:hover::-webkit-slider-thumb { box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 30%, transparent), 0 1px 3px rgba(0,0,0,.5); }
+.dpi-range:active::-webkit-slider-thumb { transform: scale(1.15); }
+.dpi-range:focus-visible { outline: none; }
+.dpi-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent); }
+.dpi-range:disabled { cursor: not-allowed; }
+.dpi-range:disabled::-webkit-slider-thumb { background: var(--muted); box-shadow: none; }
+input:disabled, select:disabled { opacity: .5; cursor: not-allowed; }
+.seg { display: inline-flex; padding: 2px; gap: 2px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-s); flex-wrap: wrap; }
+.seg button { min-height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; font-size: 14px; transition: background-color .15s var(--ease), color .15s var(--ease); }
+.seg button:hover { color: var(--ink); }
+.seg { position: relative; }
+.seg button { position: relative; z-index: 1; display: inline-flex; align-items: center; }
+.seg button[aria-pressed=true] { color: var(--ink); }
+.seg-ind { position: absolute; left: 0; top: 0; border-radius: 6px; background: #2e3035; box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px var(--line-2); transform-origin: 0 0; pointer-events: none; }
+/* effect swatches on the lighting choices */
+.fx-dot { width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; flex: none; }
+.fx0 { background: conic-gradient(#ff3b30, #ffd60a, #34c759, #32d2e0, #3478f6, #b45cd6, #ff3b30); }
+.fx1 { background: linear-gradient(135deg, #32d2e0, #b45cd6); }
+.fx2 { background: linear-gradient(90deg, #ff3b30 50%, #3478f6 50%); }
+.fx3 { background: #32d2e0; }
+.fx4 { background: #3478f6; }
+.fx5 { background: #34c759; }
+.fx6 { box-shadow: inset 0 0 0 1px var(--muted); }
 
-/* connect screen */
-.connect { flex: 1; display: grid; place-items: center; padding: 48px 24px; }
-.connect .inner { max-width: 760px; width: 100%; }
-.label { font-size: 13px; font-weight: 500; color: var(--muted); }
-.connect h1 { font-size: clamp(32px, 4.4vw, 52px); margin: 12px 0 16px; max-width: 16ch; }
-.connect .lead { font-size: 18px; color: var(--muted); max-width: 56ch; }
-.connect .actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 32px 0 12px; }
-.steps { list-style: none; margin: 48px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; counter-reset: s; }
-.steps li { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m); padding: 16px; counter-increment: s; }
-.steps li::before { content: counter(s); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--panel-2); font-size: 14px; font-weight: 600; margin-bottom: 12px; }
-.models { margin-top: 32px; }
-.models ul { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.models li { font-size: 14px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); }
-.nohid { margin-top: 16px; padding: 12px 16px; border-radius: var(--r-m); background: rgba(255,115,105,.1); color: var(--ink); border: 1px solid rgba(255,115,105,.35); }
-
-/* studio */
-.studio { flex: 1; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; padding: 24px; max-width: 1280px; width: 100%; margin: 0 auto; align-items: start; }
-.device { position: sticky; top: 84px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.device h1 { font-size: 26px; }
-.device .sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
-.schematic { display: grid; place-items: center; padding: 8px 0; }
-.schematic svg { width: 150px; height: auto; overflow: visible; }
-.schematic .body { fill: #222428; stroke: var(--line-2); stroke-width: 1.5; }
-.schematic .hit { fill: #2a2c31; stroke: rgba(255,255,255,.18); stroke-width: 1.2; cursor: pointer; transition: fill .14s, stroke .14s; }
-.schematic .hit:hover, .schematic .hit.sel { fill: rgba(255,90,31,.28); stroke: var(--accent); }
-.schematic .hit:focus-visible { outline: none; stroke: var(--accent); stroke-width: 2.5; }
-.readout { display: flex; align-items: baseline; gap: 8px; }
-.readout b { font-size: 34px; font-weight: 650; letter-spacing: -.02em; display: inline-block; }
-.readout b.roll { animation: roll .32s var(--m-ease-enter, ease-out); }
-@keyframes roll { from { transform: translateY(45%); opacity: 0; } }
-.browsers { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
-.browsers img { width: 20px; height: 20px; }
+/* ---------- connect: the landing ---------- */
+.connect { flex: 1; padding: 48px var(--gutter) 64px; }
+.hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; gap: 48px; min-height: min(640px, calc(100dvh - 160px)); }
+.label { font-size: 13px; color: var(--muted); }
+.hero h1 { font-size: clamp(40px, 5vw, 64px); line-height: 1.04; letter-spacing: -.03em; margin: 16px 0 20px; max-width: 15ch; text-wrap: balance; }
+.hero .lead { font-size: 18px; line-height: 1.6; color: var(--ink-2); max-width: 36rem; }
+.hero .actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 32px; }
+.browsers { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.browsers img { width: 18px; height: 18px; }
 .browsers span { margin-left: 4px; }
-.readout .dot { width: 10px; height: 10px; border-radius: 50%; align-self: center; }
-.facts { display: grid; gap: 10px; font-size: 14px; }
-.facts div { display: flex; justify-content: space-between; gap: 12px; }
-.facts dt { color: var(--muted); }
-.facts dd { margin: 0; text-align: right; }
-.facts .stack { flex-direction: column; gap: 2px; }
-.facts .stack dd { text-align: left; color: var(--muted); }
-/* battery: the fill follows the level; the dark copy of the number is clipped to the fill, so it reads on both */
-.battery { --w: 100%; --c: #8cf34f; position: relative; display: inline-block; width: 76px; height: 36px; margin-right: 6px; border-radius: 11px; background: #2a2c31; font: 400 23px/1 Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif; letter-spacing: .01em; flex: none; }
-.battery::after { content: ""; position: absolute; right: -6px; top: 50%; width: 4px; height: 13px; transform: translateY(-50%); border-radius: 0 6px 6px 0; background: #2a2c31; }
-.battery.full::after { background: var(--c); }
-.battery .lv { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink); }
-.battery i { position: absolute; inset: 0; font-style: normal; border-radius: inherit; background: var(--c); clip-path: inset(0 calc(100% - var(--w)) 0 0 round 11px); transition: clip-path .3s var(--ease); }
-.battery i .lv { color: #131414; }
-.battery.low { --c: var(--warn); }
-.battery.crit { --c: #ff5a4f; }
-.battery.sm { width: 46px; height: 22px; border-radius: 7px; font-size: 14px; margin-right: 4px; }
-.battery.sm::after { right: -4px; width: 3px; height: 8px; }
-.battery.sm i { clip-path: inset(0 calc(100% - var(--w)) 0 0 round 7px); }
-.batt-wrap { display: flex; align-items: center; gap: 12px; }
-.batt-wrap small { color: var(--muted); font-size: 13px; }
-.notice { font-size: 14px; padding: 10px 12px; border-radius: var(--r-s); background: rgba(240,180,67,.12); border: 1px solid rgba(240,180,67,.35); }
+.nohid { margin-top: 16px; padding: 12px 16px; border-radius: var(--r-m); background: rgba(255,115,105,.08); color: var(--ink); border: 1px solid rgba(255,115,105,.3); max-width: 36rem; }
+
+/* the rendered mouse; the same object the studio uses as its map */
+.hero-visual { margin: 0; }
+.hero-visual svg { display: block; width: 100%; height: auto; overflow: visible; }
+.art-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+#shell .s1 { stop-color: #2e3035; } #shell .s2 { stop-color: #1f2024; } #shell .s3 { stop-color: #161719; }
+/* white shell */
+html[data-shell=white] #shell .s1 { stop-color: #fbfbfa; } html[data-shell=white] #shell .s2 { stop-color: #e9e9e6; } html[data-shell=white] #shell .s3 { stop-color: #d3d3cf; }
+html[data-shell=white] { --m-edge: rgba(0,0,0,.18); --m-channel: #dcdcd8; --m-seam: rgba(0,0,0,.28); --m-seam-hi: rgba(255,255,255,.7);
+  --m-rim: #f1f1ee; --m-wheel: #2c2d30; --m-rib: #0c0c0d; --m-side: #e4e4e0; --m-side-edge: rgba(0,0,0,.3); }
+html[data-shell=white] .schematic .hit { stroke: rgba(0,0,0,.12); }
+html[data-shell=white] .schematic .hit:hover, html[data-shell=white] .schematic .hit.hot { fill: rgba(0,0,0,.06); stroke: rgba(0,0,0,.45); }
+html[data-shell=white] .studio[data-tab=t-buttons] .schematic .hit:not(.sel, :hover, .hot) { stroke: rgba(0,0,0,.3); }
+html[data-shell=white] .studio[data-tab=t-buttons] .schematic .hit.sel { stroke: #0891b2; }
+.shell { stroke: var(--m-edge, rgba(255,255,255,.14)); stroke-width: 1; }
+.channel { fill: var(--m-channel, #141517); }
+.seam { fill: none; stroke: var(--m-seam, rgba(0,0,0,.75)); stroke-width: 1.2; }
+.seam-hi { fill: none; stroke: var(--m-seam-hi, rgba(255,255,255,.09)); stroke-width: 1; }
+.wheel-rim { fill: var(--m-rim, #1c1d20); stroke: var(--m-seam, rgba(0,0,0,.75)); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.wheel { fill: var(--m-wheel, #0b0c0e); }
+.rib { stroke: var(--m-rib, #34363c); stroke-width: 2.4; stroke-linecap: round; }
+.side { fill: var(--m-side, #2a2c31); stroke: var(--m-side-edge, rgba(0,0,0,.8)); stroke-width: 1.2; }
+.led { fill: var(--led); animation: led-core 2.4s ease-in-out infinite; }
+.led-glow { fill: var(--led); opacity: .6; filter: blur(5px); animation: led-breathe 2.4s ease-in-out infinite; }
+@keyframes led-core { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+@keyframes led-breathe { 0%, 100% { opacity: .1; } 50% { opacity: .9; } }
+.call line { stroke: rgba(255,255,255,.26); stroke-width: 1; }
+.call circle { fill: var(--ink); }
+.call .k { fill: var(--muted); font-size: 13px; }
+.call .v { fill: var(--ink); font-size: 15px; font-variant-numeric: tabular-nums; }
+
+.how { margin-top: 48px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; padding-top: 32px; border-top: 1px solid var(--line); }
+.how h2 { font-size: 13px; color: var(--muted); font-weight: 400; margin-bottom: 16px; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; counter-reset: s; }
+.steps li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; color: var(--ink-2); counter-increment: s; }
+.steps li::before { content: counter(s); font: 500 12px/22px var(--mono); color: var(--muted); width: 24px; height: 24px; border: 1px solid var(--line-2); border-radius: 6px; text-align: center; }
+.steps b { color: var(--ink); font-weight: 500; }
+.models ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.models li { font: 13px/20px var(--mono); color: var(--ink-2); }
+
+/* ---------- studio: the app ---------- */
+.studio { flex: 1; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; padding: 24px var(--gutter); width: 100%; align-items: start; }
+.device { position: sticky; top: 80px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.device h1 { font-size: 24px; letter-spacing: -.01em; }
+.device-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.swatches { display: flex; gap: 4px; margin: -4px -6px 0 0; }
+.swatches button { width: 28px; height: 28px; display: grid; place-items: center; border: 0; background: none; cursor: pointer; border-radius: 50%; }
+.swatches button::before { content: ""; width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); transition: box-shadow .15s var(--ease); }
+.swatches [data-shell=black]::before { background: #1f2024; }
+.swatches [data-shell=white]::before { background: #e9e9e6; }
+.swatches button[aria-pressed=true]::before { box-shadow: inset 0 0 0 1px rgba(255,255,255,.2), 0 0 0 2px var(--panel), 0 0 0 3px var(--accent); }
+.swatches button:hover:not([aria-pressed=true])::before { box-shadow: inset 0 0 0 1px rgba(255,255,255,.5); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.device .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.schematic { display: grid; place-items: center; padding: 4px 0; position: relative; }
+#schematic { position: relative; z-index: 1; line-height: 0; }
+/* the light under the mouse: a preview of the chosen effect, glowing out from under the shell.
+   The mouse can't report its lights, so this imitates the effect; it does not mirror it */
+.glow { position: absolute; left: 50%; top: 50%; width: 156px; aspect-ratio: 282 / 544; transform: translate(-50%, -50%) scale(1.07); filter: blur(10px); opacity: .5; pointer-events: none; transition: opacity .3s var(--ease); }
+.studio[data-tab=t-settings] .glow { opacity: .95; }
+/* the NJ08 MC's light is a strip along the back edge, so only the rear of the shape lights up; the blur spreads it onto the desk */
+.glow i { position: absolute; inset: 0; -webkit-mask: var(--shape) center / 100% 100% no-repeat, linear-gradient(transparent 72%, #000 90%); -webkit-mask-composite: source-in;
+  mask: var(--shape) center / 100% 100% no-repeat, linear-gradient(transparent 72%, #000 90%); mask-composite: intersect; }
+.glow[data-fx="0"] i { background: linear-gradient(90deg, #ff3b30, #ffd60a, #34c759, #32d2e0, #3478f6, #b45cd6, #ff3b30) 0 0 / 300px 100%; animation: fx-wave 3s linear infinite; }
+.glow[data-fx="1"] i { background: #ff3b30; animation: fx-hue 6s linear infinite; }
+.glow[data-fx="2"] i { background: #ff3b30; animation: fx-hue 4.2s steps(6) infinite, fx-flash .7s steps(2) infinite; }
+.glow[data-fx="3"] i { background: linear-gradient(90deg, transparent, #32d2e0 30%, #32d2e0 70%, transparent) 0 0 / 45% 100% no-repeat; animation: fx-ball 1.6s ease-in-out infinite alternate, fx-hue 8s linear infinite; }
+.glow[data-fx="4"] i { background: linear-gradient(90deg, transparent, #3478f6 30%, #3478f6 70%, transparent) 0 0 / 45% 100% no-repeat; animation: fx-ball 1.2s linear infinite, fx-hue 7.2s steps(6) infinite; }
+.glow[data-fx="5"] i { background: #34c759; animation: fx-breathe 3s ease-in-out infinite, fx-hue 18s steps(6) infinite; }
+@keyframes fx-wave { to { background-position: 300px 0; } }
+@keyframes fx-hue { to { filter: hue-rotate(360deg); } }
+@keyframes fx-flash { 50% { opacity: .15; } }
+@keyframes fx-ball { from { background-position: 0 0; } to { background-position: 100% 0; } }
+@keyframes fx-breathe { 0%, 100% { opacity: .1; } 50% { opacity: 1; } }
+.schematic svg { width: 156px; height: auto; overflow: visible; }
+.schematic .hit { fill: transparent; stroke: rgba(255,255,255,.1); stroke-width: 1; cursor: pointer; transition: fill .15s var(--ease), stroke .15s var(--ease); }
+.schematic .hit.led { fill: var(--led); }
+.schematic .hit:hover, .schematic .hit.hot { fill: rgba(255,255,255,.07); stroke: rgba(255,255,255,.5); }
+.studio[data-tab=t-buttons] .schematic .hit.sel { fill: rgba(34,211,238,.22); stroke: var(--accent); stroke-width: 1.5; }
+.studio[data-tab=t-buttons] .schematic .hit.wheel.sel { fill: rgba(34,211,238,.35); }
+.schematic .hit.led.sel, .schematic .hit.led:hover, .schematic .hit.led.hot { fill: var(--led); stroke: var(--ink); stroke-width: 1.5; }
+.schematic .hit:focus-visible { outline: none; stroke: var(--accent); stroke-width: 2.5; }
+/* the open tab lights up what it controls on the mouse */
+.studio[data-tab=t-buttons] .schematic .hit:not(.sel, :hover, .hot) { stroke: rgba(255,255,255,.3); }
+.studio[data-tab=t-dpi] .schematic .hit.led { stroke: var(--ink); stroke-width: 1.5; }
+.studio[data-tab=t-macros] .schematic .hit.has-macro:not(.sel) { fill: rgba(34,211,238,.14); stroke: rgba(34,211,238,.7); }
+.map-note { font-size: 13px; color: var(--muted); text-align: center; min-height: 20px; margin-top: 16px; }
+/* readings: label, value, and a small gauge that says what the value means */
+.readings { display: grid; gap: 20px; margin: 0; padding-top: 20px; border-top: 1px solid var(--line); }
+.reading { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 8px 12px; min-width: 0; }
+.reading dt { font-size: 14px; line-height: 20px; color: var(--muted); }
+.reading dd { margin: 0; display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+.reading b { font-size: 22px; font-weight: 500; line-height: 28px; display: inline-block; }
+.reading .gauge { grid-column: 1 / -1; }
+.reading b.roll { animation: roll .32s var(--ease); }
+@keyframes roll { from { transform: translateY(40%); opacity: 0; } }
+.reading small { font-size: 13px; color: var(--muted); }
+.reading .gauge { height: 4px; margin-top: 0; gap: 4px; align-items: stretch; border-radius: 2px; overflow: hidden; background: var(--line-2); }
+.reading .gauge.pips { background: none; }
+.gauge.pips i { flex: 1; height: 100%; border-radius: 2px; background: var(--line-2); transition: background-color .15s var(--ease); }
+.gauge.pips i.on { background: var(--ink-2); }
+.gauge .level { display: block; height: 100%; width: var(--w, 0%); background: var(--ok); transition: width .3s var(--ease); }
+.gauge .level.low { background: var(--warn); }
+.gauge .level.crit { background: #e5484d; }
+.notice { font-size: 14px; padding: 12px; border-radius: var(--r-s); background: rgba(240,180,67,.1); border: 1px solid rgba(240,180,67,.3); }
 
 .work { min-width: 0; }
-.tabs { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-.tab { min-height: 44px; padding: 0 18px; background: none; border: 0; border-radius: var(--r-btn); color: var(--muted); cursor: pointer; font-size: 15px; font-weight: 550; white-space: nowrap; }
+.tabs { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m); max-width: 100%; overflow-x: auto; scrollbar-width: none; position: relative; }
+.tab { position: relative; z-index: 1; min-height: 40px; padding: 0 16px; background: none; border: 0; border-radius: var(--r-btn); color: var(--muted); cursor: pointer; font-size: 15px; font-weight: 500; white-space: nowrap; }
 .tab:hover { color: var(--ink); }
 .tab[aria-selected=true] { color: var(--bg); background: var(--ink); }
 .tabs.m-has-ind .tab[aria-selected=true] { background: transparent; }
 .panel { display: flex; flex-direction: column; gap: 16px; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); padding: 24px; }
-.card > h2 { font-size: 18px; }
-.card > h2 + p { color: var(--muted); margin-top: 4px; max-width: 62ch; }
+.card > h2 { font-size: 16px; }
+.card > h2 + p { color: var(--muted); font-size: 14px; margin-top: 4px; max-width: 60ch; }
 .rows { margin-top: 16px; }
-.row { display: flex; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
-.row:first-child { border-top: 0; }
+.row { display: flex; align-items: center; gap: 16px; padding: 8px 12px; margin: 0 -12px; border-top: 1px solid var(--line); flex-wrap: wrap; border-radius: var(--r-s); transition: background-color .15s var(--ease); }
+.row:first-child { border-top-color: transparent; }
 .row > .name { flex: 0 0 180px; }
 .row > .name small { display: block; color: var(--muted); font-size: 13px; }
 .row > .ctl { flex: 1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
-.row.sel { background: linear-gradient(90deg, rgba(255,90,31,.08), transparent 60%); }
+/* settings: one card per setting (title, what it does, then every choice named), like the official driver */
+.settings { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.set { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); padding: 20px 24px 24px; }
+.set.wide { grid-column: 1 / -1; }
+.set h2 { font-size: 15px; font-weight: 500; }
+.set p { color: var(--muted); font-size: 14px; margin: 4px 0 16px; max-width: 56ch; }
+.set.reset { display: flex; align-items: center; gap: 24px; }
+.set.reset > div { flex: 1; }
+.set.reset p { margin-bottom: 0; }
+.set .btn { min-height: 36px; font-size: 14px; }
+.row.sel { background: var(--panel-2); border-top-color: transparent; }
+.row.sel + .row { border-top-color: transparent; }
 
-.stage { display: grid; grid-template-columns: 150px minmax(0,1fr) 110px; align-items: center; gap: 16px; padding: 8px 12px; margin: 0 -12px; border-radius: var(--r-s); transition: background .14s; }
-.stage.active { background: var(--panel-2); }
+.stage { display: grid; grid-template-columns: 148px minmax(0,1fr) 112px; align-items: center; gap: 16px; padding: 4px 12px; margin: 0 -12px; border-radius: var(--r-s); transition: background-color .15s var(--ease); }
+.stage + .stage { margin-top: 4px; }
+.stage:not(.off):hover { background: rgba(255,255,255,.03); }
+.stage.active, .stage.active:hover { background: var(--panel-2); }
 .stage .pick { display: flex; align-items: center; gap: 10px; min-height: 44px; background: none; border: 0; cursor: pointer; padding: 0; text-align: left; }
-.stage .pick i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
-.stage .pick span { font-weight: 550; }
-.stage .pick em { font-style: normal; font-size: 13px; color: var(--muted); }
+.stage .pick:disabled { cursor: not-allowed; }
+.stage .pick i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.stage.active .pick i { box-shadow: 0 0 0 3px rgba(255,255,255,.08); }
+.stage .pick span { font-weight: 500; }
+.stage .pick em { font-style: normal; font-size: 12px; color: var(--muted); }
 .stage.off { opacity: .38; }
 
 .macro-grid { display: grid; grid-template-columns: 220px minmax(0,1fr); gap: 24px; margin-top: 16px; }
 .mlist { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; }
-.mlist button { width: 100%; min-height: 44px; text-align: left; padding: 0 12px; background: transparent; border: 1px solid transparent; border-radius: var(--r-s); cursor: pointer; color: var(--muted); }
+.mlist button { width: 100%; min-height: 40px; text-align: left; padding: 0 12px; background: transparent; border: 1px solid transparent; border-radius: var(--r-s); cursor: pointer; color: var(--muted); transition: background-color .15s var(--ease), color .15s var(--ease); }
 .mlist button:hover { color: var(--ink); background: var(--panel-2); }
 .mlist button[aria-current=true] { color: var(--ink); background: var(--panel-2); border-color: var(--line-2); }
 .steps-table { max-height: 300px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-s); margin: 12px 0; }
-.steps-table table { width: 100%; border-collapse: collapse; font-size: 15px; }
-.steps-table th, .steps-table td { padding: 6px 12px; border-bottom: 1px solid var(--line); text-align: left; }
-.steps-table th { color: var(--muted); font-weight: 500; font-size: 13px; position: sticky; top: 0; background: var(--panel); }
+.steps-table table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.steps-table th, .steps-table td { padding: 4px 12px; border-bottom: 1px solid var(--line); text-align: left; }
+.steps-table th { color: var(--muted); font-weight: 400; font-size: 13px; position: sticky; top: 0; background: var(--panel); height: 36px; }
 .steps-table input { width: 96px; min-height: 36px; }
-.steps-table .x { min-height: 36px; padding: 0 10px; }
-.meter { height: 6px; border-radius: 3px; background: var(--line-2); overflow: hidden; width: 160px; }
-.meter i { display: block; height: 100%; background: var(--ok); }
+.steps-table .x { min-height: 36px; padding: 0 12px; }
+.meter { height: 4px; border-radius: 2px; background: var(--line-2); overflow: hidden; width: 160px; }
+.meter i { display: block; height: 100%; background: var(--ink-2); }
 .meter.full i { background: var(--err); }
 .rec { color: var(--err); border-color: rgba(255,115,105,.5); }
 .rec::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--err); animation: blink 1s steps(2) infinite; }
@@ -170,25 +274,38 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
 dialog h2 { font-size: 18px; margin-bottom: 8px; }
 dialog p { color: var(--muted); }
 dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
-.toast { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 12px); opacity: 0; background: var(--panel-2); border: 1px solid var(--line-2); padding: 10px 16px; border-radius: var(--r-s); transition: opacity .18s, transform .18s var(--ease); pointer-events: none; z-index: 20; }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 8px); opacity: 0; background: var(--panel-2); border: 1px solid var(--line-2); padding: 12px 16px; border-radius: var(--r-s); transition: opacity .18s var(--ease), transform .18s var(--ease); pointer-events: none; z-index: 20; max-width: calc(100% - 32px); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
-footer { padding: 8px 24px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; }
+footer { padding: 12px var(--gutter); color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; }
 footer p { margin: 0; }
-footer .by { display: flex; align-items: center; gap: 4px 16px; flex-wrap: wrap; }
+footer .foot-l { display: grid; gap: 4px; min-width: 0; flex: 1 1 480px; }
+footer .dev .mono { color: var(--ink-2); }
+footer .dev .num { color: var(--ink-2); }
+footer .sep { margin: 0 8px; color: rgba(255,255,255,.2); }
+footer .by { display: flex; align-items: center; justify-content: flex-end; gap: 4px 16px; flex-wrap: wrap; margin-left: auto; }
 footer a { color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
 footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .ic-ink { filter: invert(1); }
 
 @media (max-width: 960px) {
+  .hero, .how { grid-template-columns: 1fr; gap: 32px; }
+  .hero { min-height: 0; }
+  .hero-visual { max-width: 560px; }
   .studio { grid-template-columns: 1fr; padding: 16px; }
   .device { position: static; display: grid; grid-template-columns: 1fr 140px; }
-  .device .schematic { grid-row: span 3; grid-column: 2; }
-  .steps { grid-template-columns: 1fr; }
+  .device .map { grid-row: span 3; grid-column: 2; }
+  .crumb span:first-child { display: none; }
 }
 @media (max-width: 640px) {
-  .bar { padding: 0 16px; }
+  .bar { padding: 0 16px; gap: 12px; }
+  .bar .mark .wm { display: none; }
+  .crumb span + span::before { content: none; }
+  .connect { padding: 32px 16px 48px; }
+  .hero h1 { font-size: 40px; }
+  .call { display: none; }
+  .hero-visual svg { max-width: 260px; margin: 0 auto; }
   .device { grid-template-columns: 1fr; }
-  .device .schematic { grid-column: auto; grid-row: auto; }
+  .device .map { grid-column: auto; grid-row: auto; }
   .row > .name { flex-basis: 100%; }
   select { min-width: 0; width: 100%; }
   .stage { grid-template-columns: 1fr 96px; }
@@ -201,57 +318,108 @@ footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 </head>
 <body>
+<svg class="art-defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="shell" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" class="s1"/><stop offset=".55" class="s2"/><stop offset="1" class="s3"/></linearGradient>
+    <clipPath id="mbody"><path d="M106.5 4C96.4 5.8 87.8 8.7 78.5 12C69.2 15.3 58.3 20 50.5 24C42.7 28 36.7 32 31.5 36C26.3 40 21.8 44 19.5 48C17.2 52 19.1 56 17.6 60C16.2 64 12.5 68 10.6 72C8.8 76 7.5 80 6.4 84C5.2 88 4.5 92 3.9 96C3.3 100 3 104 2.8 108C2.5 112 2.6 116 2.5 120C2.4 124 2.3 128 2.2 132C2.1 136 2.1 140 2.1 144C2 148 2 152 2.1 156C2.1 160 2.2 164 2.2 168C2.2 172 2.2 176 2.2 180C2.2 184 2.3 188 2.4 192C2.4 196 2.3 200 2.4 204C2.5 208 2.7 212 2.9 216C3 220 3.2 224 3.4 228C3.6 232 3.8 236 4 240C4.2 244 4.3 248 4.4 252C4.6 256 4.7 260 4.9 264C5 268 5 272 5.1 276C5.3 280 5.6 284 5.8 288C6 292 6.1 296 6.2 300C6.3 304 6.2 308 6.2 312C6.2 316 6.1 320 6.1 324C6 328 5.9 332 5.8 336C5.7 340 5.5 344 5.4 348C5.2 352 5 356 4.8 360C4.5 364 4.1 368 3.8 372C3.5 376 3.2 380 3.1 384C2.9 388 2.8 392 2.8 396C2.8 400 2.9 404 3.1 408C3.3 412 3.9 416 3.9 420C4 424 3.1 428 3.5 432C3.9 436 5.5 440 6.5 444C7.5 448 8.2 452 9.5 456C10.8 460 12.5 464 14.5 468C16.5 472 19 476 21.5 480C24 484 26.5 488 29.5 492C32.5 496 35.5 500 39.5 504C43.5 508 47.8 512 53.5 516C59.2 520 64.5 524 73.5 528C82.5 532 97.9 537.4 107.5 540C117.1 542.6 123 543.5 131 543.5C139 543.5 145.6 542.6 155.5 540C165.4 537.4 181.2 532 190.5 528C199.8 524 205.7 520 211.5 516C217.3 512 221.2 508 225.5 504C229.8 500 233.8 496 237.5 492C241.2 488 244.7 484 247.5 480C250.3 476 252.2 472 254.5 468C256.8 464 259.5 460 261.5 456C263.5 452 265 448 266.5 444C268 440 269.4 436 270.5 432C271.6 428 272.2 424 273.1 420C274 416 275 412 275.7 408C276.4 404 277 400 277.5 396C278 392 278.4 388 278.7 384C279 380 279.2 376 279.3 372C279.4 368 279.5 364 279.5 360C279.5 356 279.4 352 279.3 348C279.2 344 279.2 340 279.1 336C279 332 278.9 328 278.7 324C278.5 320 278.3 316 278.1 312C277.9 308 277.6 304 277.3 300C277 296 276.8 292 276.5 288C276.2 284 276 280 275.7 276C275.4 272 275.1 268 274.9 264C274.7 260 274.5 256 274.3 252C274.1 248 274 244 273.9 240C273.8 236 273.7 232 273.7 228C273.7 224 273.6 220 273.7 216C273.8 212 273.9 208 274.1 204C274.3 200 274.6 196 274.9 192C275.2 188 275.5 184 275.9 180C276.3 176 276.7 172 277.1 168C277.5 164 277.8 160 278.1 156C278.4 152 278.7 148 278.9 144C279.1 140 279.2 136 279.3 132C279.4 128 279.4 124 279.3 120C279.2 116 279 112 278.7 108C278.4 104 278 100 277.3 96C276.6 92 275.7 88 274.5 84C273.3 80 271.8 76 269.9 72C268 68 265.1 64 262.9 60C260.7 56 259.7 52 256.5 48C253.3 44 248.8 40 243.5 36C238.2 32 232 28 224.5 24C217 20 207.2 15.3 198.5 12C189.8 8.7 182.4 5.8 172.5 4C162.6 2.3 150 1.5 139 1.5C128 1.5 116.6 2.3 106.5 4Z"/></clipPath>
+    <filter id="soft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+    <!-- NJ08 MC from above, traced from the official driver's product render (282 x 544). The DPI button is underneath; the dot on the palm is its light -->
+    <symbol id="nj08" viewBox="0 0 282 544">
+      <path class="shell" fill="url(#shell)" vector-effect="non-scaling-stroke" d="M106.5 4C96.4 5.8 87.8 8.7 78.5 12C69.2 15.3 58.3 20 50.5 24C42.7 28 36.7 32 31.5 36C26.3 40 21.8 44 19.5 48C17.2 52 19.1 56 17.6 60C16.2 64 12.5 68 10.6 72C8.8 76 7.5 80 6.4 84C5.2 88 4.5 92 3.9 96C3.3 100 3 104 2.8 108C2.5 112 2.6 116 2.5 120C2.4 124 2.3 128 2.2 132C2.1 136 2.1 140 2.1 144C2 148 2 152 2.1 156C2.1 160 2.2 164 2.2 168C2.2 172 2.2 176 2.2 180C2.2 184 2.3 188 2.4 192C2.4 196 2.3 200 2.4 204C2.5 208 2.7 212 2.9 216C3 220 3.2 224 3.4 228C3.6 232 3.8 236 4 240C4.2 244 4.3 248 4.4 252C4.6 256 4.7 260 4.9 264C5 268 5 272 5.1 276C5.3 280 5.6 284 5.8 288C6 292 6.1 296 6.2 300C6.3 304 6.2 308 6.2 312C6.2 316 6.1 320 6.1 324C6 328 5.9 332 5.8 336C5.7 340 5.5 344 5.4 348C5.2 352 5 356 4.8 360C4.5 364 4.1 368 3.8 372C3.5 376 3.2 380 3.1 384C2.9 388 2.8 392 2.8 396C2.8 400 2.9 404 3.1 408C3.3 412 3.9 416 3.9 420C4 424 3.1 428 3.5 432C3.9 436 5.5 440 6.5 444C7.5 448 8.2 452 9.5 456C10.8 460 12.5 464 14.5 468C16.5 472 19 476 21.5 480C24 484 26.5 488 29.5 492C32.5 496 35.5 500 39.5 504C43.5 508 47.8 512 53.5 516C59.2 520 64.5 524 73.5 528C82.5 532 97.9 537.4 107.5 540C117.1 542.6 123 543.5 131 543.5C139 543.5 145.6 542.6 155.5 540C165.4 537.4 181.2 532 190.5 528C199.8 524 205.7 520 211.5 516C217.3 512 221.2 508 225.5 504C229.8 500 233.8 496 237.5 492C241.2 488 244.7 484 247.5 480C250.3 476 252.2 472 254.5 468C256.8 464 259.5 460 261.5 456C263.5 452 265 448 266.5 444C268 440 269.4 436 270.5 432C271.6 428 272.2 424 273.1 420C274 416 275 412 275.7 408C276.4 404 277 400 277.5 396C278 392 278.4 388 278.7 384C279 380 279.2 376 279.3 372C279.4 368 279.5 364 279.5 360C279.5 356 279.4 352 279.3 348C279.2 344 279.2 340 279.1 336C279 332 278.9 328 278.7 324C278.5 320 278.3 316 278.1 312C277.9 308 277.6 304 277.3 300C277 296 276.8 292 276.5 288C276.2 284 276 280 275.7 276C275.4 272 275.1 268 274.9 264C274.7 260 274.5 256 274.3 252C274.1 248 274 244 273.9 240C273.8 236 273.7 232 273.7 228C273.7 224 273.6 220 273.7 216C273.8 212 273.9 208 274.1 204C274.3 200 274.6 196 274.9 192C275.2 188 275.5 184 275.9 180C276.3 176 276.7 172 277.1 168C277.5 164 277.8 160 278.1 156C278.4 152 278.7 148 278.9 144C279.1 140 279.2 136 279.3 132C279.4 128 279.4 124 279.3 120C279.2 116 279 112 278.7 108C278.4 104 278 100 277.3 96C276.6 92 275.7 88 274.5 84C273.3 80 271.8 76 269.9 72C268 68 265.1 64 262.9 60C260.7 56 259.7 52 256.5 48C253.3 44 248.8 40 243.5 36C238.2 32 232 28 224.5 24C217 20 207.2 15.3 198.5 12C189.8 8.7 182.4 5.8 172.5 4C162.6 2.3 150 1.5 139 1.5C128 1.5 116.6 2.3 106.5 4Z"/>
+      <g clip-path="url(#mbody)">
+        <path class="channel" d="M118 0V142Q118 150 126 150H154Q162 150 162 142V0Z"/>
+        <path class="seam-hi" vector-effect="non-scaling-stroke" transform="translate(1.2 1.2)" d="M118 0V142Q118 150 126 150H154Q162 150 162 142V0M143 150V240M0 240H282M15 56C13 120 13 200 15 232Q16 240 24 240M265 64C267 120 267 200 265 232Q264 240 256 240"/>
+        <path class="seam" vector-effect="non-scaling-stroke" d="M118 0V142Q118 150 126 150H154Q162 150 162 142V0M143 150V240M0 240H282M15 56C13 120 13 200 15 232Q16 240 24 240M265 64C267 120 267 200 265 232Q264 240 256 240"/>
+        <rect class="side" vector-effect="non-scaling-stroke" x="-2" y="166" width="14" height="70" rx="5"/>
+        <rect class="side" vector-effect="non-scaling-stroke" x="-2" y="250" width="14" height="72" rx="5"/>
+      </g>
+      <rect class="wheel-rim" x="123" y="58" width="34" height="84" rx="12"/>
+      <rect class="wheel" x="129" y="58" width="22" height="84" rx="9"/>
+      <path class="rib" d="M133 68H147M133 75H147M133 82H147M133 89H147M133 96H147M133 103H147M133 110H147M133 117H147M133 124H147M133 131H147M133 138H147"/>
+      <circle class="led-glow" cx="143" cy="253" r="7"/>
+      <circle class="led" cx="143" cy="253" r="4"/>
+    </symbol>
+  </defs>
+</svg>
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="bar">
   <div class="mark">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1e2024"/><path d="M16 6c-5 0-8 3.5-8 9v3c0 5 3.5 8 8 8s8-3 8-8v-3c0-5.5-3-9-8-9z" fill="none" stroke="#ff5a1f" stroke-width="2.4"/><path d="M16 7v8" stroke="#ff5a1f" stroke-width="2.4"/></svg>
-    NACODEX Mouse Web Driver
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1f2125"/><path d="M16 6c-5 0-8 3.5-8 9v3c0 5 3.5 8 8 8s8-3 8-8v-3c0-5.5-3-9-8-9z" fill="none" stroke="#22d3ee" stroke-width="2.4"/><path d="M16 7v8" stroke="#22d3ee" stroke-width="2.4"/></svg>
+    <span class="wm">NACODEX Mouse Web Driver</span>
   </div>
+  <nav class="crumb" id="crumb" aria-label="You are here" hidden><span id="cModel">NJ08 MC</span><span id="cTab">DPI</span></nav>
   <div class="grow"></div>
-  <span class="battery sm" id="battSmall" role="img" hidden></span>
-  <div class="save" id="save" role="status" aria-live="polite" hidden>Saved to mouse</div>
   <button class="btn btn--secondary quiet" id="btnDisconnect" hidden>Disconnect</button>
 </header>
 
 <main id="main" class="connect" data-view="connect">
-  <section class="inner hero" data-enter aria-labelledby="hero-h">
-    <p class="label">Unofficial driver for NACODEX mice</p>
-    <h1 id="hero-h">Set up your NACODEX mouse in the browser</h1>
-    <p class="lead">DPI stages, buttons, polling rate, sleep, lighting and macros. Every change is written to the mouse, so it works the same on any computer.</p>
-    <div class="actions">
-      <button class="btn btn--primary" id="btnConnect">Connect mouse</button>
-      <p class="browsers"><img src="assets/icons/chrome.svg" alt="" width="20" height="20"><img src="assets/icons/microsoft-edge.svg" alt="" width="20" height="20"><img src="assets/icons/opera.svg" alt="" width="20" height="20"><span>Chrome, Edge or Opera on a desktop</span></p>
+  <section class="hero" data-enter aria-labelledby="hero-h">
+    <div>
+      <p class="label">Unofficial driver for NACODEX mice</p>
+      <h1 id="hero-h">Set up your NACODEX mouse in the browser</h1>
+      <p class="lead">DPI stages, buttons, polling rate, sleep, lighting and macros. Every change is written to the mouse, so it works the same on any computer.</p>
+      <div class="actions">
+        <button class="btn btn--primary" id="btnConnect">Connect mouse</button>
+        <p class="browsers"><img src="assets/icons/chrome.svg" alt="" width="18" height="18"><img src="assets/icons/microsoft-edge.svg" alt="" width="18" height="18"><img src="assets/icons/opera.svg" alt="" width="18" height="18"><span>Chrome, Edge or Opera on a desktop</span></p>
+      </div>
+      <p class="nohid" id="noHid" hidden>This browser can't talk to USB devices. Open the page in Chrome, Edge or Opera on Windows, macOS, Linux or ChromeOS.</p>
     </div>
-    <p class="nohid" id="noHid" hidden>This browser can't talk to USB devices. Open the page in Chrome, Edge or Opera on Windows, macOS, Linux or ChromeOS.</p>
-    <ol class="steps">
-      <li>Plug in the USB cable or the 2.4G receiver. Quit the NACODEX app if it's running.</li>
-      <li>Click <b>Connect mouse</b>.</li>
-      <li>Pick your mouse in the list the browser shows. The app finds the model and loads its settings.</li>
-    </ol>
+    <figure class="hero-visual" aria-hidden="true">
+      <!-- the factory settings of an NJ08 MC, pointed at the parts they live on -->
+      <svg viewBox="0 0 640 500">
+        <ellipse cx="360" cy="458" rx="104" ry="14" fill="#000" opacity=".6" filter="url(#soft)"/>
+        <use href="#nj08" x="256" y="60" width="207" height="400"/>
+        <g class="call">
+          <line x1="300" y1="141" x2="176" y2="141"/><circle cx="300" cy="141" r="3"/>
+          <text class="k" x="164" y="135" text-anchor="end">Buttons</text><text class="v" x="164" y="155" text-anchor="end">Any key or macro</text>
+          <line x1="261" y1="238" x2="176" y2="238"/><circle cx="261" cy="238" r="3"/>
+          <text class="k" x="164" y="232" text-anchor="end">Side buttons</text><text class="v" x="164" y="252" text-anchor="end">Back, forward, any key</text>
+          <line x1="368" y1="246" x2="488" y2="246"/>
+          <text class="k" x="496" y="240">DPI light</text><text class="v" x="496" y="260">800 · stage 2 of 6</text>
+          <line x1="403" y1="368" x2="488" y2="368"/><circle cx="403" cy="368" r="3"/>
+          <text class="k" x="496" y="362">Polling rate</text><text class="v" x="496" y="382">1000 Hz</text>
+        </g>
+      </svg>
+    </figure>
+  </section>
+  <section class="how" aria-label="How it works">
+    <div>
+      <h2>How to connect</h2>
+      <ol class="steps">
+        <li><span>Plug in the USB cable or the 2.4G receiver. Quit the NACODEX app if it's running.</span></li>
+        <li><span>Click <b>Connect mouse</b>.</span></li>
+        <li><span>Pick your mouse in the list the browser shows. The app finds the model and loads its settings.</span></li>
+      </ol>
+    </div>
     <div class="models">
-      <h2 class="label">Works with</h2>
+      <h2>Works with</h2>
       <ul id="modelList"></ul>
     </div>
   </section>
 </main>
 
-<main id="studio" class="studio" data-view="studio" hidden>
+<main id="studio" class="studio" data-view="studio" data-tab="t-dpi" hidden>
   <aside class="device" aria-label="Connected mouse">
-    <div>
-      <h1 id="dName">NJ08 MC</h1>
-      <p class="sub" id="dSub">2.4G receiver · firmware 2.0.8</p>
+    <div class="device-head">
+      <div>
+        <h1 id="dName">NJ08 MC</h1>
+        <p class="sub" id="dSub">2.4G receiver</p>
+      </div>
+      <div class="swatches" role="group" aria-label="Colour of your mouse">
+        <button type="button" data-shell="black" aria-pressed="true" title="Black"><span class="sr">Black</span></button>
+        <button type="button" data-shell="white" aria-pressed="false" title="White"><span class="sr">White</span></button>
+      </div>
     </div>
-    <div class="schematic" id="schematic"></div>
-    <div>
-      <p class="label">Current DPI</p>
-      <div class="readout"><span class="dot" id="rDot"></span><b class="num" id="rDpi">800</b><span class="muted" id="rStage">stage 2 of 6</span></div>
+    <div class="map">
+      <div class="schematic"><div class="glow" id="glow" aria-hidden="true" hidden><i></i></div><div id="schematic"></div></div>
+      <p class="map-note" id="mapNote"></p>
     </div>
-    <p class="notice" id="asleep" hidden>The mouse is asleep. Move it or click to wake it, then changes will save.</p>
-    <dl class="facts">
-      <div id="battRow" hidden><dt>Battery</dt><dd class="batt-wrap"><small id="battNote"></small><span class="battery" id="battBig" role="img"></span></dd></div>
-      <div><dt>Polling rate</dt><dd class="num" id="fRate">1000 Hz</dd></div>
-      <div class="stack"><dt>Model ID</dt><dd class="mono" id="fId">–</dd></div>
+    <dl class="readings">
+      <div class="reading" id="dpiTile"><dt>DPI</dt><dd><b class="num" id="rDpi">800</b></dd><dd class="gauge pips" id="dpiPips" aria-hidden="true"></dd></div>
+      <div class="reading" id="battRow" hidden><dt id="battLabel">Battery</dt><dd><b class="num" id="rBatt">0</b><small>%</small></dd><dd class="gauge" aria-hidden="true"><i class="level" id="battLevel"></i></dd></div>
+      <div class="reading" id="rateTile"><dt>Polling rate</dt><dd><b class="num" id="fRate">1000</b><small>Hz</small></dd><dd class="gauge pips" id="ratePips" aria-hidden="true"></dd></div>
     </dl>
+    <p class="notice" id="asleep" hidden>The mouse is asleep. Move it or click to wake it, then changes will save.</p>
   </aside>
 
   <div class="work">
@@ -265,9 +433,9 @@ footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
     <section class="panel" role="tabpanel" id="p-dpi" aria-labelledby="t-dpi">
       <div class="card m-nolift">
         <h2>DPI stages</h2>
-        <p>The DPI button on the mouse steps through these. Click a stage to switch to it now.</p>
+        <p>The DPI button cycles these, and its light shows the stage colour. Click a stage to use it now.</p>
         <div class="rows">
-          <div class="row"><span class="name" id="lblCount">Stages</span><div class="ctl"><div class="seg" id="dpiCount" role="group" aria-labelledby="lblCount"></div><span class="muted" id="dpiRange" style="font-size:14px"></span></div></div>
+          <div class="row"><span class="name" id="lblCount">Stages</span><div class="ctl"><div class="seg" id="dpiCount" role="group" aria-labelledby="lblCount"></div><span class="muted num" id="dpiRange" style="font-size:13px"></span></div></div>
         </div>
         <div id="stages" style="margin-top:8px"></div>
       </div>
@@ -276,48 +444,27 @@ footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
     <section class="panel" role="tabpanel" id="p-buttons" aria-labelledby="t-buttons" hidden>
       <div class="card m-nolift">
         <h2>Buttons</h2>
-        <p>Choose what each button does. Click a button on the drawing to jump to it.</p>
+        <p>Pick a button on the mouse or in the list.</p>
         <div class="rows" id="buttons"></div>
         <div style="margin-top:16px"><button class="btn btn--secondary quiet" id="btnResetKeys">Reset all buttons</button></div>
       </div>
     </section>
 
     <section class="panel" role="tabpanel" id="p-settings" aria-labelledby="t-settings" hidden>
-      <div class="card m-nolift">
-        <h2>Tracking</h2>
-        <div class="rows">
-          <div class="row"><span class="name" id="lblRate">Polling rate<small>Reports per second</small></span><div class="ctl"><div class="seg" id="rate" role="group" aria-labelledby="lblRate"></div></div></div>
-          <div class="row"><label class="name" for="angle">Angle snapping<small>Straightens slightly wobbly lines</small></label><div class="ctl"><input type="checkbox" role="switch" class="switch" id="angle"></div></div>
-          <div class="row"><span class="name" id="lblScroll">Scroll direction</span><div class="ctl"><div class="seg" id="scroll" role="group" aria-labelledby="lblScroll"></div></div></div>
-        </div>
-      </div>
-      <div class="card m-nolift">
-        <h2>Power</h2>
-        <p>Sleep applies on the 2.4G receiver and Bluetooth.</p>
-        <div class="rows">
-          <div class="row"><label class="name" for="never">Never sleep</label><div class="ctl"><input type="checkbox" role="switch" class="switch" id="never"></div></div>
-          <div class="row" id="sleepRow"><label class="name" for="sleep">Sleep after</label><div class="ctl"><input type="range" id="sleep" min="1" max="100"><span class="num" id="sleepVal" style="width:64px"></span></div></div>
-          <div class="row"><span class="name" id="lblWake">Wake up with</span><div class="ctl"><div class="seg" id="wake" role="group" aria-labelledby="lblWake"></div></div></div>
-        </div>
-      </div>
-      <div class="card m-nolift" id="lightCard">
-        <h2>Lighting</h2>
-        <div class="rows">
-          <div class="row"><label class="name" for="light">Effect</label><div class="ctl"><select id="light"></select></div></div>
-          <div class="row"><span class="name" id="lblMove">While moving</span><div class="ctl"><div class="seg" id="moveLight" role="group" aria-labelledby="lblMove"></div></div></div>
-        </div>
-      </div>
-      <div class="card m-nolift">
-        <h2>Factory settings</h2>
-        <p>Puts DPI, buttons, polling rate, sleep and lighting back to how the mouse shipped. Macros stay.</p>
-        <div style="margin-top:16px"><button class="btn btn--secondary danger" id="btnFactory">Restore factory settings</button></div>
+      <div class="settings">
+        <section class="set"><h2 id="lblRate">Polling rate</h2><p id="rateNote"></p><div class="seg" id="rate" role="group" aria-labelledby="lblRate"></div></section>
+        <section class="set"><h2 id="lblScroll">Scroll direction</h2><p>Which way the page moves when you roll the wheel.</p><div class="seg" id="scroll" role="group" aria-labelledby="lblScroll"></div></section>
+        <section class="set"><h2 id="lblSleep">Sleep after</h2><p>Idle time before the mouse sleeps on the receiver or Bluetooth.</p><div class="seg" id="sleep" role="group" aria-labelledby="lblSleep"></div></section>
+        <section class="set"><h2 id="lblWake">Wake up by</h2><p>What brings the mouse back from sleep.</p><div class="seg" id="wake" role="group" aria-labelledby="lblWake"></div></section>
+        <section class="set wide" id="lightCard"><h2 id="lblLight">Light effect</h2><p>The light strip at the back of the mouse shines on the desk. The drawing on the left shows roughly how each effect looks.</p><div class="seg chips" id="light" role="group" aria-labelledby="lblLight"></div></section>
+        <section class="set wide reset"><div><h2>Restore factory settings</h2><p>DPI, buttons, polling rate, sleep and lighting go back to how the mouse shipped. Macros stay.</p></div><button class="btn btn--secondary danger" id="btnFactory">Restore</button></section>
       </div>
     </section>
 
     <section class="panel" role="tabpanel" id="p-macros" aria-labelledby="t-macros" hidden>
       <div class="card m-nolift">
         <h2>Macros</h2>
-        <p>Record a key sequence, save it to the mouse, then give it to a button on the Buttons tab.</p>
+        <p>Record keys, save them to the mouse, then give the macro to a button.</p>
         <div class="macro-grid">
           <div>
             <ul class="mlist" id="mlist"></ul>
@@ -331,7 +478,10 @@ footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
 </main>
 
 <footer>
+  <div class="foot-l">
+  <p class="dev" id="devInfo" hidden>Model ID <span class="mono" id="fId">–</span><span class="sep">·</span>Firmware <span class="num" id="fFw">–</span></p>
   <p>Unofficial. Not affiliated with NACODEX. Settings are written to the mouse over WebHID; nothing leaves your computer. Product names and logos are trademarks of their owners.</p>
+  </div>
   <p class="by"><span>Made by <a href="https://github.com/Kanto065" rel="author">Kanto065</a></span><a href="https://github.com/Kanto065/nacodex-web-driver"><img class="ic-ink" src="assets/icons/github.svg" alt="" width="16" height="16">Source on GitHub</a></p>
 </footer>
 
