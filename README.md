@@ -210,3 +210,9 @@ Details in [PROTOCOL.md](PROTOCOL.md).
   doesn't edit (read-modify-write of the 64-byte config block).
 - Inferred details are labelled in the code and in PROTOCOL.md.
 - If something goes wrong: **Settings → Restore factory settings**, or reset with the official driver.
+
+## License
+
+[Apache License 2.0](LICENSE). Copyright 2026 Kanto065.
+
+NACODEX is a trademark of its owner. This project is unofficial and not affiliated with NACODEX.
