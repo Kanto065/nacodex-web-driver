@@ -105,7 +105,8 @@ setShell(localStorage.getItem('njweb-shell') === 'white' ? 'white' : 'black');
 document.querySelectorAll('.swatches button').forEach(b => (b.onclick = () => setShell(b.dataset.shell)));
 
 // ---------- connection ----------
-$('#modelList').append(...MODEL_NAMES.map(n => h('li', { textContent: n })));
+$('#modelList').replaceChildren( // the HTML holds a static copy for search engines; this keeps it in step with models.js
+...MODEL_NAMES.map(n => h('li', { textContent: n })));
 if (!('hid' in navigator)) { $('#noHid').hidden = false; $('#btnConnect').disabled = true; }
 
 const pick = devs => devs
