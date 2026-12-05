@@ -299,6 +299,14 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
 dialog h2 { font-size: 18px; margin-bottom: 8px; }
 dialog p { color: var(--muted); }
 dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+#report { width: min(560px, calc(100% - 32px)); max-width: none; }
+#report .fld { display: grid; gap: 6px; margin-top: 16px; font-size: 13px; color: var(--ink-2); }
+#report input[type=text], #report textarea { width: 100%; color: var(--ink); font: inherit; font-size: 15px; }
+#report textarea { background: var(--bg); border: 1px solid var(--line-2); border-radius: var(--r-s); padding: 10px 12px; resize: vertical; }
+#report .chk { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 13px; color: var(--ink-2); }
+#report details { margin-top: 8px; font-size: 13px; color: var(--muted); }
+#report summary { cursor: pointer; }
+#report pre { white-space: pre-wrap; word-break: break-word; margin: 8px 0 0; padding: 10px 12px; background: var(--bg); border-radius: var(--r-s); font-size: 12px; }
 .toast { position: fixed; top: 76px; left: 50%; transform: translate(-50%, -8px); opacity: 0; background: var(--panel-2); border: 1px solid var(--line-2); padding: 12px 16px; border-radius: var(--r-s); transition: opacity .18s var(--ease), transform .18s var(--ease); pointer-events: none; z-index: 20; max-width: calc(100% - 32px); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 footer { padding: 12px var(--gutter); color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; }
@@ -556,13 +564,25 @@ footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
   <p class="dev" id="devInfo" hidden>Model ID <span class="mono" id="fId">–</span><span class="sep">·</span>Firmware <span class="num" id="fFw">–</span></p>
   <p>Unofficial. Not affiliated with NACODEX. Settings are written to the mouse over WebHID; nothing leaves your computer. Product names and logos are trademarks of their owners.</p>
   </div>
-  <p class="by"><span>Made by <a href="https://github.com/Kanto065" rel="author">Kanto065</a></span><a href="https://github.com/Kanto065/nacodex-web-driver"><img class="ic-ink" src="assets/icons/github.svg" alt="" width="16" height="16">Source on GitHub</a></p>
+  <p class="by"><button class="btn btn--secondary quiet" id="btnReport">Report a problem</button><span>Made by <a href="https://github.com/Kanto065" rel="author">Kanto065</a></span><a href="https://github.com/Kanto065/nacodex-web-driver"><img class="ic-ink" src="assets/icons/github.svg" alt="" width="16" height="16">Source on GitHub</a></p>
 </footer>
 
 <dialog id="ask">
   <h2 id="askTitle"></h2>
   <p id="askBody"></p>
   <div class="actions"><button class="btn btn--secondary quiet" value="no" id="askNo">Cancel</button><button class="btn btn--primary" value="yes" id="askYes">Continue</button></div>
+</dialog>
+<dialog id="report" aria-labelledby="repTitle">
+  <form method="dialog" id="repForm">
+    <h2 id="repTitle">Report a problem</h2>
+    <p>This opens a new issue on GitHub with your report filled in. You'll need a free GitHub account. Add screenshots there by pasting or dragging them into the text box.</p>
+    <label class="fld">Title<input type="text" id="repT" required placeholder="e.g. DPI doesn't save over 2.4G"></label>
+    <label class="fld">What happened?<textarea id="repWhat" rows="4" required></textarea></label>
+    <label class="fld">Steps to reproduce (optional)<textarea id="repSteps" rows="3" placeholder="1. Open Buttons&#10;2. Set the side button to Ctrl+C&#10;3. Unplug and plug in again"></textarea></label>
+    <label class="chk"><input type="checkbox" id="repDiag" checked>Include diagnostics (model, firmware, connection, browser)</label>
+    <details><summary>Preview diagnostics</summary><pre id="repDiagText"></pre></details>
+    <div class="actions"><a href="https://github.com/Kanto065/nacodex-web-driver/issues" target="_blank" rel="noopener" style="margin-right:auto;align-self:center;color:var(--ink-2);font-size:13px">See existing issues</a><button class="btn btn--secondary quiet" type="button" id="repCancel">Cancel</button><button class="btn btn--primary" id="repGo">Continue on GitHub</button></div>
+  </form>
 </dialog>
 <div class="toast" id="toast" role="alert"></div>
 <script type="module" src="app.js"></script>

@@ -21,7 +21,8 @@ Edge or Opera on Windows, macOS, Linux and ChromeOS. There's nothing to install.
    are on the mouse now.
 4. Change what you like. Every change is saved to the mouse as you make it; the header says **Saved to mouse**.
 
-Next time, the app reconnects on its own as soon as the page opens.
+Next time, the app reconnects on its own as soon as the page opens. Clicking **Disconnect** stops that: the browser
+forgets the mouse, and you pick it again with **Connect mouse** next time.
 
 ---
 

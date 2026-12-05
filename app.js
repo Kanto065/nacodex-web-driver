@@ -166,7 +166,31 @@ $('#btnConnect').onclick = async () => {
   const dev = pick(await navigator.hid.requestDevice({ filters: FILTERS }).catch(() => []));
   if (dev) open(dev); else toast('No supported mouse was picked.');
 };
-$('#btnDisconnect').onclick = async () => { const d = mouse?.dev; close(); await d?.close(); };
+// Disconnect also drops the browser's permission, so a reload stays on the start page instead of reconnecting
+$('#btnDisconnect').onclick = async () => {
+  const d = mouse?.dev; close(); await d?.close();
+  for (const x of await navigator.hid.getDevices()) await x.forget?.();
+};
+// ---------- report a problem: opens a pre-filled GitHub issue; screenshots are pasted there ----------
+const diagnostics = () => [
+  `Model: ${mouse ? model.name : 'not connected'}`,
+  ...(mouse ? [`Model ID: ${$('#fId').textContent}`, `Firmware: ${fw}`, `Connection: ${$('#dSub').textContent}`] : []),
+  `Browser: ${navigator.userAgent}`,
+  `WebHID: ${'hid' in navigator ? 'yes' : 'no'}`,
+].join('\n');
+$('#btnReport').onclick = () => { $('#repDiagText').textContent = diagnostics(); $('#report').showModal(); };
+$('#repCancel').onclick = () => $('#report').close();
+$('#repForm').onsubmit = () => {
+  const steps = $('#repSteps').value.trim();
+  const body = [
+    `### What happened\n${$('#repWhat').value.trim()}`,
+    steps && `### Steps to reproduce\n${steps}`,
+    $('#repDiag').checked && `### Diagnostics\n\`\`\`\n${diagnostics()}\n\`\`\``,
+    '### Screenshots\n<!-- Paste or drag screenshots here -->',
+  ].filter(Boolean).join('\n\n');
+  window.open('https://github.com/Kanto065/nacodex-web-driver/issues/new?' + new URLSearchParams({ title: $('#repT').value.trim(), body }), '_blank', 'noopener');
+};
+
 if ('hid' in navigator) {
   navigator.hid.getDevices().then(d => { const dev = pick(d); if (dev) open(dev); });
   navigator.hid.addEventListener('disconnect', e => { if (e.device === mouse?.dev) { close(); toast('The mouse was unplugged.'); } });
