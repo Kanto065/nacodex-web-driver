@@ -148,7 +148,7 @@ function close() { mouse = null; stopRec(); view('connect'); $('#battRow').hidde
 function showBattery(level, charging) {
   level = Math.min(100, Math.max(0, level));
   const bar = $('#battLevel');
-  countTo($('#rBatt'), level, String); $('#battLabel').textContent = charging ? 'Charging' : 'Battery';
+  countTo($('#rBatt'), level, String); $('#battLabel').textContent = charging ? 'Charging' : 'Battery'; $('#battBolt').toggleAttribute('hidden', !charging); // an svg has no .hidden property
   bar.style.setProperty('--w', level + '%');
   bar.classList.toggle('low', level <= 20 && level > 10); bar.classList.toggle('crit', level <= 10);
   $('#battRow').title = `Battery ${level}%${charging ? ', charging' : ''}`; $('#battRow').hidden = false;

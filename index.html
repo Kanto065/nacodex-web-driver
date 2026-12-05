@@ -198,6 +198,7 @@ html[data-shell=white] .studio[data-tab=t-buttons] .schematic .hit.sel { stroke:
 .reading dt { font-size: 14px; line-height: 20px; color: var(--muted); }
 .reading dd { margin: 0; display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
 .reading b { font-size: 22px; font-weight: 500; line-height: 28px; display: inline-block; }
+.bolt { width: 10px; height: 14px; margin-right: 2px; fill: var(--ok); align-self: center; } /* charging */
 .reading .gauge { grid-column: 1 / -1; }
 .reading b.roll { animation: roll .32s var(--ease); }
 @keyframes roll { from { transform: translateY(40%); opacity: 0; } }
@@ -478,7 +479,7 @@ footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
     </div>
     <dl class="readings">
       <div class="reading" id="dpiTile"><dt>DPI</dt><dd><b class="num" id="rDpi">800</b></dd><dd class="gauge pips" id="dpiPips" aria-hidden="true"></dd></div>
-      <div class="reading" id="battRow" hidden><dt id="battLabel">Battery</dt><dd><b class="num" id="rBatt">0</b><small>%</small></dd><dd class="gauge" aria-hidden="true"><i class="level" id="battLevel"></i></dd></div>
+      <div class="reading" id="battRow" hidden><dt id="battLabel">Battery</dt><dd><svg class="bolt" id="battBolt" viewBox="0 0 12 16" aria-hidden="true" hidden><path d="M7 0L0 9h5l-1 7 7-9H6z"/></svg><b class="num" id="rBatt">0</b><small>%</small></dd><dd class="gauge" aria-hidden="true"><i class="level" id="battLevel"></i></dd></div>
       <div class="reading" id="rateTile"><dt>Polling rate</dt><dd><b class="num" id="fRate">1000</b><small>Hz</small></dd><dd class="gauge pips" id="ratePips" aria-hidden="true"></dd></div>
     </dl>
     <p class="notice" id="asleep" hidden>The mouse is asleep. Move it or click to wake it, then changes will save.</p>
