@@ -57,7 +57,7 @@ Next time, the app reconnects on its own as soon as the page opens.
 - Polling rate 125, 250, 500 or 1000 Hz on the 2.4G receiver; the USB cable always runs at 1000 Hz, so there the
   choice is hidden, as in the official app.
 - Scroll direction standard or reversed.
-- Sleep after 1, 5, 10 or 30 minutes, or never (2.4G and Bluetooth).
+- Sleep after any time from 1 to 100 minutes, or never (2.4G and Bluetooth): a slider with quick picks for 1, 5, 10, 30 and 100.
 - Wake up by moving or clicking, or by clicking only.
 - **Lighting** on the models whose official app has it (NJ08, NJ08 MC, NJ08 MC PRO, NJ08 V2, NJ08P SE,
   NJ08P V2 SE): Wave, Neon, Touring flash, Yo-yo ball, One-way flash, Circular breathing, Off. The mouse drawing previews the effect at the back,

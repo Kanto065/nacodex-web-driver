@@ -41,6 +41,7 @@ The browser remembers that you allowed the mouse. Open the page and it connects 
 2. Pick how many stages the DPI button should cycle through (1 to 6).
 3. Drag a stage's slider or type a number. Values snap to steps of 50 inside your model's range.
 4. Click a stage's name to switch to it now.
+5. **Reset DPI** puts the stages back to how the mouse shipped (it asks first).
 
 The big number on the left follows the mouse: press the DPI button on the mouse and it changes too. The coloured
 dot is the colour the mouse's DPI light shows for that stage.
@@ -73,7 +74,8 @@ On the **Settings** tab, each setting has its own card:
 
 On the **Settings** tab. These only matter on the 2.4G receiver.
 
-- **Sleep after:** 1, 5, 10 or 30 minutes of no use, or *Never* (the battery runs down faster).
+- **Sleep after:** drag the slider to any time from 1 to 100 minutes, or click 1, 5, 10, 30 or 100 under it.
+  *Never* keeps the mouse awake (the battery runs down faster); click it again, or move the slider, to turn the timer back on.
 - **Wake up by:** *Moving or clicking*, or *Clicking only*.
 
 ### Lighting

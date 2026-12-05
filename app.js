@@ -340,6 +340,12 @@ async function setKey(i, k) {
       !await ask('No left click left', 'After this change no button does a left click. You can still use the keyboard to undo it.', 'Change anyway')) return renderButtons();
   keys[i] = k; renderButtons(); renderSchematic(); pushKeys();
 }
+$('#btnResetDpi').onclick = async () => {
+  const d = model.defaults, list = d.dpi.slice(0, d.dpi_count).map(fmt).join(', ');
+  if (!await ask('Reset DPI?', `The stages go back to how the mouse shipped: ${list}, with ${fmt(d.dpi[d.dpi_index])} in use.`, 'Reset DPI')) return;
+  Object.assign(cfg, { dpi: [...d.dpi], dpi_count: d.dpi_count, dpi_index: d.dpi_index });
+  renderDpi(); pushConfig();
+};
 $('#btnResetKeys').onclick = async () => {
   if (!await ask('Reset all buttons?', 'Every button goes back to what it did out of the box.', 'Reset buttons')) return;
   keys = DEFAULT_KEYS.map(k => ({ ...k })); renderButtons(); renderSchematic(); pushKeys();
@@ -353,12 +359,33 @@ function renderSettings() {
   if (mouse.wired) seg($('#rate'), [['1000 Hz', 3]], 3, () => {});
   else pick('#rate', RATES.map((r, v) => [r === 1000 ? '1000 Hz' : String(r), v]), cfg.report_rate, v => (cfg.report_rate = v));
   pick('#scroll', [['Standard', 0], ['Reversed', 1]], cfg.scroll_flag ? 1 : 0, v => (cfg.scroll_flag = v));
-  // sleep: a few common times, the mouse's own value if it's another one, or never
-  const cur = cfg.sleep_light, mins = [...new Set([1, 5, 10, 30, ...(cur ? [cur] : [])])].sort((a, b) => a - b);
-  pick('#sleep', [...mins.map(m => [`${m} min`, m]), ['Never', 0]], cur, v => (cfg.sleep_light = v));
+  renderSleep();
   pick('#wake', [['Moving or clicking', 1], ['Clicking only', 0]], cfg.wakeup_flag ? 1 : 0, v => (cfg.wakeup_flag = v));
   $('#lightCard').hidden = !model.lighting;
   pick('#light', LIGHTS.map((n, v) => [[h('i', { className: `fx-dot fx${v}` }), n], v]), cfg.light_mode, v => (cfg.light_mode = v));
+}
+// sleep: any minute from 1 to 100 like the official app, on a log slider (1-10 min gets room), quick picks under it, and Never
+let lastSleep = 10;
+function renderSleep() {
+  const never = cfg.sleep_light === 0, cur = never ? lastSleep : cfg.sleep_light;
+  if (!never) lastSleep = cur;
+  const span = Math.log(100), pos = m => Math.round(1000 * Math.log(m) / span);
+  const rng = h('input', { type: 'range', className: 'dpi-range', min: 0, max: 1000, value: pos(cur), ariaLabel: 'Sleep after, minutes' });
+  const val = h('b', { className: 'sleep-val' });
+  const show = m => { rng.style.setProperty('--p', rng.value / 10 + '%'); val.textContent = never ? 'Never' : `${m} min`; rng.setAttribute('aria-valuetext', never ? 'never' : `${m} minutes`); };
+  const set = (m, delay) => { cfg.sleep_light = lastSleep = m; pushConfig(delay); };
+  rng.oninput = () => {
+    const m = Math.max(1, Math.min(100, Math.round(Math.exp(rng.value / 1000 * span))));
+    if (cfg.sleep_light === 0) return set(m, 0), renderSleep(); // leaving Never redraws the whole control
+    set(m, 350); show(m);
+  };
+  const ticks = [1, 5, 10, 30, 100].map(m => h('button', { type: 'button', className: 'tick' + (!never && m === cur ? ' on' : ''), style: `--at:${pos(m) / 1000}`,
+    onclick: () => { set(m, 0); renderSleep(); } }, String(m)));
+  const nev = h('button', { type: 'button', className: 'btn btn--secondary never', ariaPressed: String(never),
+    onclick: () => { never ? set(lastSleep, 0) : (cfg.sleep_light = 0, pushConfig()); renderSleep(); } }, 'Never');
+  $('#sleep').classList.toggle('is-never', never);
+  $('#sleep').replaceChildren(rng, val, nev, h('div', { className: 'ticks' }, ticks));
+  show(cur);
 }
 $('#btnFactory').onclick = async () => {
   if (!await ask('Restore factory settings?', 'DPI, buttons, polling rate, sleep and lighting go back to how the mouse shipped. Macros stay.', 'Restore')) return;

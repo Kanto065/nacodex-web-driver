@@ -235,6 +235,18 @@ html[data-shell=white] .studio[data-tab=t-buttons] .schematic .hit.sel { stroke:
 .set.reset > div { flex: 1; }
 .set.reset p { margin-bottom: 0; }
 .set .btn { min-height: 36px; font-size: 14px; }
+/* sleep: slider, the value, and Never; quick picks sit under the slider at their own positions */
+.sleep { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 16px; }
+.sleep .dpi-range { height: 36px; min-width: 0; }
+.sleep-val { min-width: 64px; text-align: right; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.never[aria-pressed=true] { background: #2e3035; border-color: var(--line-2); color: var(--ink); }
+.never[aria-pressed=false] { background: transparent; color: var(--muted); }
+.sleep.is-never .dpi-range { opacity: .45; }
+.sleep.is-never .dpi-range::-webkit-slider-runnable-track { background: var(--line-2); }
+.ticks { position: relative; height: 24px; grid-column: 1; }
+.tick { position: absolute; top: 0; left: calc(9px + (100% - 18px) * var(--at)); transform: translateX(-50%); padding: 2px 4px; border: 0; background: none;
+  color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; cursor: pointer; border-radius: 4px; }
+.tick:hover, .tick.on { color: var(--ink); }
 .row.sel { background: var(--panel-2); border-top-color: transparent; }
 .row.sel + .row { border-top-color: transparent; }
 
@@ -438,6 +450,7 @@ footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
           <div class="row"><span class="name" id="lblCount">Stages</span><div class="ctl"><div class="seg" id="dpiCount" role="group" aria-labelledby="lblCount"></div><span class="muted num" id="dpiRange" style="font-size:13px"></span></div></div>
         </div>
         <div id="stages" style="margin-top:8px"></div>
+        <div style="margin-top:16px"><button class="btn btn--secondary quiet" id="btnResetDpi">Reset DPI</button></div>
       </div>
     </section>
 
@@ -454,7 +467,7 @@ footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
       <div class="settings">
         <section class="set"><h2 id="lblRate">Polling rate</h2><p id="rateNote"></p><div class="seg" id="rate" role="group" aria-labelledby="lblRate"></div></section>
         <section class="set"><h2 id="lblScroll">Scroll direction</h2><p>Which way the page moves when you roll the wheel.</p><div class="seg" id="scroll" role="group" aria-labelledby="lblScroll"></div></section>
-        <section class="set"><h2 id="lblSleep">Sleep after</h2><p>Idle time before the mouse sleeps on the receiver or Bluetooth.</p><div class="seg" id="sleep" role="group" aria-labelledby="lblSleep"></div></section>
+        <section class="set"><h2 id="lblSleep">Sleep after</h2><p>Idle time before the mouse sleeps on the receiver or Bluetooth.</p><div class="sleep" id="sleep" role="group" aria-labelledby="lblSleep"></div></section>
         <section class="set"><h2 id="lblWake">Wake up by</h2><p>What brings the mouse back from sleep.</p><div class="seg" id="wake" role="group" aria-labelledby="lblWake"></div></section>
         <section class="set wide" id="lightCard"><h2 id="lblLight">Light effect</h2><p>The light strip at the back of the mouse shines on the desk. The drawing on the left shows roughly how each effect looks.</p><div class="seg chips" id="light" role="group" aria-labelledby="lblLight"></div></section>
         <section class="set wide reset"><div><h2>Restore factory settings</h2><p>DPI, buttons, polling rate, sleep and lighting go back to how the mouse shipped. Macros stay.</p></div><button class="btn btn--secondary danger" id="btnFactory">Restore</button></section>
