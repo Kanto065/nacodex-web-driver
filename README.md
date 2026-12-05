@@ -50,6 +50,8 @@ Next time, the app reconnects on its own as soon as the page opens.
 - **Any key or shortcut:** choose *Key or shortcut…* and press it (for example Ctrl+Shift+T).
 - **Macros** from the Macros tab.
 - Click a button on the mouse drawing to jump to its row.
+- The drawing is the connected model's own shape, traced from the official driver's renders: NJ08 (NJ08, NJ08 MC, NJ08 V2,
+  NJ08P SE), NJ08 MC PRO, NJ07 MC PRO, and NJ07 for every other model, as the official app does. Black or white shell.
 - A confirmation before a change that would leave no button doing a left click.
 
 ### Settings

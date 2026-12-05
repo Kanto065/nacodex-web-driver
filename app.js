@@ -235,9 +235,10 @@ function renderFacts() {
   // the light under the mouse, previewed around the drawing
   const g = $('#glow'), lit = model.lighting && cfg.light_mode !== 6;
   g.hidden = !lit; g.dataset.fx = cfg.light_mode;
-  if (lit && !g.style.getPropertyValue('--shape')) {
-    const d = document.querySelector('#mbody path').getAttribute('d');
-    g.style.setProperty('--shape', `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 282 544'><path d='${d}'/></svg>`)}")`);
+  if (lit && g.dataset.shape !== model.shape.symbol) { // the glow takes the outline of the connected model's drawing
+    const d = document.querySelector(`#${model.shape.clip} path`).getAttribute('d');
+    g.dataset.shape = model.shape.symbol; g.style.setProperty('--h', model.shape.h);
+    g.style.setProperty('--shape', `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 282 ${model.shape.h}'><path d='${d}'/></svg>`)}")`);
   }
   mapNote();
   // polling: the four rates as steps, filled up to the one in use
@@ -251,16 +252,19 @@ function renderFacts() {
 function renderSchematic() {
   // the same drawing as the landing page (the #nj08 symbol, traced from the official driver's render),
   // with a clickable area over each button
-  const s = svg('svg', { viewBox: '0 0 282 544', role: 'group', 'aria-label': 'Mouse buttons' });
-  s.append(svg('use', { href: '#nj08', width: 282, height: 544 }));
-  const clip = 'url(#mbody)';
+  const m = model.shape, { cx, split } = m, [wx, wy, ww, wh] = m.wheel, [c0, c1, cy] = m.channel || [cx, cx, 0];
+  const s = svg('svg', { viewBox: `0 0 282 ${m.h}`, role: 'group', 'aria-label': 'Mouse buttons' });
+  s.append(svg('use', { href: '#' + m.symbol, width: 282, height: m.h }));
+  const clip = `url(#${m.clip})`, side = ([y, hh]) => svg('rect', { x: -2, y, width: 14, height: hh, rx: 5, 'clip-path': clip });
+  const dpi = m.dpi ? svg('rect', { x: m.dpi[0] - 3, y: m.dpi[1] - 3, width: m.dpi[2] + 6, height: m.dpi[3] + 6, rx: m.dpi[2] / 2 + 3 })
+    : svg('rect', { x: cx - 12, y: wy + wh + 8, width: 24, height: 16, rx: 6 }); // a DPI button on top, behind the wheel
   const parts = [
-    [0, svg('path', { d: 'M0 0H118V150H143V240H0Z', 'clip-path': clip })],
-    [1, svg('path', { d: 'M162 0H282V240H143V150H162Z', 'clip-path': clip })],
-    [2, svg('rect', { x: 120, y: 52, width: 40, height: 96, rx: 14 }), 'wheel'],
-    [4, svg('rect', { x: -2, y: 166, width: 14, height: 70, rx: 5, 'clip-path': clip }), 'side'],
-    [3, svg('rect', { x: -2, y: 250, width: 14, height: 72, rx: 5, 'clip-path': clip }), 'side'],
-    [5, svg('rect', { x: 131, y: 158, width: 24, height: 16, rx: 6 }), 'led'], // models with a DPI button on top (behind the wheel)
+    [0, svg('path', { d: `M0 0H${c0}V${cy}H${cx}V${split}H0Z`, 'clip-path': clip })],
+    [1, svg('path', { d: `M${c1} 0H282V${split}H${cx}V${cy}H${c1}Z`, 'clip-path': clip })],
+    [2, svg('rect', { x: wx - 3, y: wy - 6, width: ww + 6, height: wh + 12, rx: 14 }), 'wheel'],
+    [4, side(m.sides[0]), 'side'],
+    [3, side(m.sides[1]), 'side'],
+    [5, dpi, m.dpi ? 'dpi' : 'led'],
   ].filter(([slot]) => slot < model.buttons);
   for (const [slot, el, kind] of parts) {
     el.setAttribute('class', ['hit', kind, slot === selSlot && 'sel', keys[slot].type === 112 && 'has-macro'].filter(Boolean).join(' '));

@@ -70,6 +70,19 @@ export const FILTERS = PRODUCTS.flatMap(productId =>
 
 export const MODEL_NAMES = [...new Set(Object.values(IDS).map(([n]) => n))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
 
+// Drawings, traced from the official driver's renders (index.html symbols). Units: 282 wide, h tall.
+// split: where the buttons end; channel: [left, right, bottom] of the strip between the buttons;
+// wheel: [x, y, w, h]; sides: [forward, back] as [y, h]; dpi: [x, y, w, h] of a DPI button on top.
+export const SHAPES = {
+  nj08:    { symbol: 'nj08', clip: 'mbody', h: 544, cx: 143, split: 240, channel: [118, 162, 150], wheel: [123, 58, 34, 84], sides: [[166, 70], [250, 72]] },
+  nj07:    { symbol: 'nj07', clip: 'clip-nj07', h: 553, cx: 146, split: 256, wheel: [128, 70, 36, 80], sides: [[178, 74], [266, 70]], dpi: [133, 184, 24, 54] },
+  nj07pro: { symbol: 'nj07pro', clip: 'clip-nj07pro', h: 539, cx: 145, split: 208, wheel: [126, 52, 38, 90], sides: [[172, 74], [260, 70]] },
+  nj08pro: { symbol: 'nj08pro', clip: 'clip-nj08pro', h: 530, cx: 146, split: 208, channel: [124, 168, 158], wheel: [127, 58, 38, 90], sides: [[165, 72], [253, 66]] },
+};
+// the same rule as the official driver: PRO renders by name, then NJ07 / NJ08, anything else gets the NJ07 picture
+const shapeFor = name => name.includes('NJ07 MC PRO') ? 'nj07pro' : name.includes('NJ08 MC PRO') ? 'nj08pro'
+  : name.includes('NJ08') ? 'nj08' : 'nj07';
+
 function build(name, family, known) {
   const f = FAMILIES[family];
   return {
@@ -77,6 +90,7 @@ function build(name, family, known) {
     buttons: f.buttons,
     dpiMin: f.dpiMin || 50, dpiMax: f.dpiMax,
     lighting: LIT.includes(name),
+    shape: SHAPES[shapeFor(name)],
     defaults: structuredClone({ ...BASE_CONFIG, ...f.defaults }),
   };
 }
